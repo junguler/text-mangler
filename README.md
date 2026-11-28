@@ -8,31 +8,35 @@ better. Nothing is uploaded anywhere.
 
 | File | Size | Role |
 |---|---|---|
-| `index.html` | 11 KB | markup only; opens with a double-click |
-| `style.css` | 9 KB | all styling |
+| `index.html` | 300 KB | the whole app in one file: markup, CSS, and all scripts (engine, grammar, persona engine, personalities, tools, AI tasks, UI, AI card, and the wllama glue) |
 | `data-dictionary.js` | 1.4 MB | spelling / phonetics dictionary (pure data) |
-| `engine.js` | 18 KB | shrink / enlarge, typo add / spelling fix |
-| `grammar.js` | 20 KB | offline grammar and US spelling for Fix typos (rule based, no AI) |
-| `personalities.js` | 20 KB | personality data tables and `pers()` |
-| `tools.js` | 5 KB | tone, clean up, text tools, readability, diff |
-| `aitasks.js` | 3 KB | what the AI is asked to do for each tab and mode (the prompts) |
-| `ui.js` | 18 KB | tabs, sliders, pipeline, file load / save, undo |
-| `ai.js` | 23 KB | AI card and i window: model loading, status, running, result switch |
-| `wllama.js` | 123 KB | wllama glue. Loaded only when you first load a model |
 | `wllama.wasm` | 10.8 MB | llama.cpp as WebAssembly (official wllama 4.0.0 file). Fetched on first model load, on http(s) hosting |
 | `wllama-wasm.js` | 14.5 MB | the same runtime as base64 in a script. Only used when the page is opened from a file |
-| `coi-serviceworker.js` | 2 KB | enables multi-threading on http(s) hosting such as GitHub Pages |
+| `coi-serviceworker.js` | 2 KB | enables multi-threading on http(s) hosting such as GitHub Pages. A service worker has to be its own file, so it cannot go into `index.html` |
 
-Keep all files in one folder. Opening the page loads the dictionary and the small scripts (about 1.6 MB);
-the AI engine (about 11 MB) is fetched only when you load a model.
+Keep these files in one folder. The page works without the last three until you use AI assist; the AI engine
+(about 11 MB) is fetched only when you load a model.
 
 ## Personalities and tools
 
-- **Personality**: 52 voices (pirate, wizard, legalese, butler, drill sergeant, soap opera, zen guru, emoji lover,
-  text-speak, customer service, nature documentary, and more). Each is a table in `personalities.js`:
-  word swaps (`sw`), openers (`pre`), closers (`post`) and an optional per-word function (`fn`).
-  Copy an existing entry to add one, give it a name in `PN`, and optionally a one-line style note in `PD`
-  that the AI uses.
+- **Personality**: 56 voices (pirate, wizard, legalese, butler, drill sergeant, soap opera, zen guru, emoji lover,
+  text-speak, customer service, nature documentary, Negative Nancy, Positive Poly, Syllable eater, Syllable adder, and more).
+  Each is a table in the personalities section of `index.html`, run through layers by `pers()` using the helpers in the persona engine section of `index.html`:
+  1. **valence** (`val`): positive / negative voices flip or drop the words that clash with them, understanding negation
+     ("not bad" is positive, so Negative Nancy drops the "not"; "not happy" is already negative and stays). Her openers
+     and closers are filtered too, so Nancy never says "wonderful" and Poly never says "terrible".
+  2. **removal** (`rm`): what the voice would never say: `excl` `ellip` `caps` `lc` `contr` `apos` `comma` `period` `hedge`
+     `int` `polite` `adv` `art` `rush` `slang` `long` (long words become `lw`, e.g. dog says bork).
+  3. **swaps** (`sw`, `rx`): the voice's own vocabulary.
+  4. **word level**: `syl` (syllable eater: keeps the first syllable, bites the middle and end, leaves tom'row style
+     crumbs, only swallows little function words), `pad` (syllable adder: schwa vowels, echoed syllables, prefixes and
+     padded endings, never touching the, that, with...) and the optional per-word `fn`.
+  5. **injection**: openers (`pre`), closers (`post`) and fillers (`mid`) are spread evenly instead of rolled per sentence,
+     drawn from a shuffled bag so nothing repeats until every phrase was used; the first sentence gets an opener, the last a
+     closer; valence voices give the injections to the sentences that do not yet sound like the voice.
+  A / an is fixed after swaps, and the status line under the output shows what the voice did (flipped, removed,
+  syllables eaten or added, phrases added). Copy an existing entry to add a voice, give it a name in `PN`, and optionally a
+  one-line style note in `PD` that the AI uses.
 - **Tools**: 53 exact text tools in groups (Case, Reverse, Style, Encode, Lines, Analyze), defined in
   `tools.js` as `key:[name, function, protect]`. List a new one in `TG` to place it in a group.
 
