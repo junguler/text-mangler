@@ -19,14 +19,19 @@ Keep these files in one folder. The page works without the last three until you 
 
 ## Personalities and tools
 
-- **Personality**: 56 voices (pirate, wizard, legalese, butler, drill sergeant, soap opera, zen guru, emoji lover,
-  text-speak, customer service, nature documentary, Negative Nancy, Positive Poly, Syllable eater, Syllable adder, and more).
+- **Personality**: 88 voices (pirate, wizard, legalese, butler, drill sergeant, soap opera, zen guru, emoji lover,
+  text-speak, customer service, nature documentary, Negative Nancy, Positive Poly, Syllable eater, Syllable adder, and more;
+  newest: Backwards sage, Lisper, Spoonerist, Malapropist, Telegram, Newspaper headline, Minimalist, Brutally blunt, Sleepy,
+  Over-caffeinated, Echo, Dramatic pauser, Hedger, Pedant, Passive-aggressive, Cat, Gamer, Hipster, Startup founder, Dad,
+  Wine snob, Tour guide, Space captain, Town crier, Theater diva, Supervillain, Mad scientist, Hangry, Deductive detective,
+  Auctioneer, Fortune teller, Philosopher).
   Each is a table in the personalities section of `index.html`, run through layers by `pers()` using the helpers in the persona engine section of `index.html`:
   1. **valence** (`val`): positive / negative voices flip or drop the words that clash with them, understanding negation
      ("not bad" is positive, so Negative Nancy drops the "not"; "not happy" is already negative and stays). Her openers
      and closers are filtered too, so Nancy never says "wonderful" and Poly never says "terrible".
   2. **removal** (`rm`): what the voice would never say: `excl` `ellip` `caps` `lc` `contr` `apos` `comma` `period` `hedge`
-     `int` `polite` `adv` `art` `rush` `slang` `long` (long words become `lw`, e.g. dog says bork).
+     `int` `polite` `adv` `art` `rush` `slang` `long` `adj` (decorative adjectives) `fill` (just, actually, basically...)
+     `conj` (but / so / because start a new sentence) `subj` (drops a leading I / We) `aux` (is / are / was / were) (long words become `lw`, e.g. dog says bork).
   3. **swaps** (`sw`, `rx`): the voice's own vocabulary.
   4. **word level**: `syl` (syllable eater: keeps the first syllable, bites the middle and end, leaves tom'row style
      crumbs, only swallows little function words), `pad` (syllable adder: schwa vowels, echoed syllables, prefixes and
@@ -34,11 +39,14 @@ Keep these files in one folder. The page works without the last three until you 
   5. **injection**: openers (`pre`), closers (`post`) and fillers (`mid`) are spread evenly instead of rolled per sentence,
      drawn from a shuffled bag so nothing repeats until every phrase was used; the first sentence gets an opener, the last a
      closer; valence voices give the injections to the sentences that do not yet sound like the voice.
-  A / an is fixed after swaps, and the status line under the output shows what the voice did (flipped, removed,
+  6. **final hook** (`fin`, optional): a function `(text, rng, strength)` run on the finished text, for effects that need the whole
+     sentence (echo, run-on sentences, cleaning up pauses).
+  Voices can also rewrite whole phrases with a function in `rx` (the Backwards sage reorders sentences, the Spoonerist swaps
+  the first sounds of neighboring words). A / an is fixed after swaps, and the status line under the output shows what the voice did (flipped, removed,
   syllables eaten or added, phrases added). Copy an existing entry to add a voice, give it a name in `PN`, and optionally a
   one-line style note in `PD` that the AI uses.
-- **Tools**: 53 exact text tools in groups (Case, Reverse, Style, Encode, Lines, Analyze), defined in
-  `tools.js` as `key:[name, function, protect]`. List a new one in `TG` to place it in a group.
+- **Tools**: 115 exact text tools in groups (Case, Reverse, Style, Encode, Lines, Analyze, Clean), defined in
+  the tools section of `index.html` as `key:[name, function, protect]`. List a new one in `TG` to place it in a group.
 
 ## AI assist
 

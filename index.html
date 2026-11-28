@@ -955,6 +955,7 @@ function pers(t,key,st,r,q){
  /* 6 tidy: spacing, doubled punctuation, a/an after swaps, capitals */
  x=x.replace(/ {2,}/g,' ').replace(/^ +/gm,'').replace(/ +(\.(?!\.)|[,!?;:])/g,'$1').replace(/,\s*,/g,',').replace(/,\s*([.!?])/g,'$1');
  x=aanFix(x,seen);
+ if(P.fin)x=P.fin(x,r,s);
  if(P.rmL&&P.rmL.includes('lc'))x=RMV.lc(x,Math.min(1,.1+1.1*s),r);
  if(P.cap)x=x.replace(/(^|[.!?]\s+|\n)([a-z])/g,(m,a,b)=>a+b.toUpperCase());
  PINFO=pcInfo();
@@ -1026,6 +1027,117 @@ const PVAL={motivational:[1,1],influencer:[1,.6],teacher:[1,.8],infomercial:[1,.
 Object.keys(PRM).forEach(k=>{if(PS[k])PS[k].rm=PRM[k]});
 Object.keys(PLW).forEach(k=>{if(PS[k])PS[k].lw=PLW[k]});
 Object.keys(PVAL).forEach(k=>{if(PS[k]){PS[k].val=PVAL[k][0];PS[k].vl=PVAL[k][1]}});
+
+/* ---- more voices (batch 3): new removal rules, sentence rewrites, word-level tricks and a final hook ----
+   New rm tokens: adj (decorative adjectives) fill (filler words) conj (clause joiners become sentences) subj (dropped "I"/"We") aux (is/are/was/were).
+   New optional voice field fin(x,r,s): runs on the finished text, used for echoes, pauses and run-on sentences. */
+const DEC='beautiful lovely wonderful amazing awesome terrible awful great huge tiny little nice pretty cute funny strange weird perfect gorgeous fantastic fabulous incredible excellent brilliant delightful charming splendid magnificent enormous massive gentle lively'.split(' ').join('|');
+Object.assign(RMV,{
+ adj:(x,p,r)=>dele(x,new RegExp('\\b(?:'+DEC+')\\b\\s*','gi'),p,r),
+ fill:(x,p,r)=>dele(x,/\b(?:just|actually|basically|literally|honestly|frankly|simply|obviously|clearly|essentially|generally|certainly|definitely|surely|anyway|you know|I mean|sort of|kind of)\b,?\s*/gi,p,r),
+ conj:(x,p,r)=>sub(x,/,?\s+(?:but|so|because|although|though|while|whereas)\s+(?=\p{Ll})/gu,m=>r()<p?'.'+SENT+' ':m),
+ subj:(x,p,r)=>sub(x,/(^|[.!?]\s+|\n)(?:I|We)\s+(?=\p{Ll})/gu,(m,b)=>r()<p?b+SENT:m),
+ aux:(x,p,r)=>sub(x,/\b(?:is|are|was|were|am)\s+(?=\p{L})/gi,m=>r()<p*.8?'':m)
+});
+['you','your',"you're",'yours','hello','hi','hey','everyone','yes','no','please','thanks'].forEach(w=>FW.add(w));
+const cu=w=>w[0].toUpperCase()+w.slice(1);
+const SPSTOP=new Set('the a an and or but of to in on at is it that this was are for as be with not you your they them then than'.split(' '));
+const spoon=(m,a,b,c,d)=>{
+ if(a.toLowerCase()===c.toLowerCase()||b.length<2||d.length<2)return m;
+ if(SPSTOP.has((a+b).toLowerCase())||SPSTOP.has((c+d).toLowerCase()))return m;
+ const gap=m.slice((a+b).length,m.length-(c+d).length);
+ const f=(s,up)=>up?cu(s):s;
+ return f(c.toLowerCase()+b,/^\p{Lu}/u.test(a))+gap+f(a.toLowerCase()+d,/^\p{Lu}/u.test(c))};
+const HADJ=new Set('good bad nice great important interesting difficult easy hard simple strange useful different expensive cheap late early wrong right better worse big small long short slow fast boring good-looking confusing complicated tired busy'.split(' '));
+const HLSMALL=new Set('a an the and or but nor of in on at to for by as if so up is'.split(' '));
+const HEDG=['sort of ','kind of ','somewhat ','maybe a little ','arguably ','relatively ','a bit ','possibly '];
+const YB='(?<=^|[.!?]\\s+|\\n)';
+const ysub=(m,s,v,c)=>cu(c)+', '+(s==='I'?'I':s.toLowerCase())+' '+v.toLowerCase();
+Object.assign(PS,{
+ sage:{cap:1,rm:'hedge',
+  sw:"yes:yes yes,hello:greetings,friend:young one,friends:young ones,afraid:fearful,try:attempt,problem:trouble,idea:thought,boss:master,mistake:lesson,fear:the dark path",
+  rx:[[new RegExp(YB+"(You|I|We|They|He|She|It) (am|are|is|was|were) ((?:very |so |too |quite |really )?[\\p{L}'-]{3,}(?: [\\p{L}'-]{3,})?)([.!?,])","giu"),(m,s,v,c,e)=>cu(c)+', '+(s==='I'?'I':s.toLowerCase())+' '+v.toLowerCase()+e],
+      [new RegExp(YB+"(You|I|We|They|He|She) (must|should|will|shall|can|could|would|need to|have to) ([\\p{L}'-]+) ((?:the |a |an |your |my |this |that |these |those |our |their )?[\\p{L}'-]{3,})([.!?,])","giu"),(m,s,v,vb,o,e)=>cu(o)+', '+(s==='I'?'I':s.toLowerCase())+' '+v.toLowerCase()+' '+vb.toLowerCase()+e]],
+  pre:["Hmm. ","Yes, hmm. ","Mmm. ","Ah. ","Patience. "],
+  post:[" Hmmm."," Yes, yes."," Think about it, you must."," Trust yourself, you should."," Know this, you will."," Strong, the path is."," Listen, you must."],
+  mid:["hmm","yes","mmm"]},
+ lisper:{sw:"yes:yeth,sorry:thorry",rx:[],
+  fn:(w,r,s)=>/[sz]/i.test(w)&&r()<Math.min(1,s*1.1)?w.replace(/s(?!h)|z/gi,m=>m===m.toUpperCase()?'TH':'th').replace(/^th/,m=>/^[A-Z]/.test(w)?'Th':m):w,
+  post:[" Thith ith tho annoying."," Thorry, I mean thorry."," Don't thtare."," Thankth."],mid:["thertainly","thimply"]},
+ spooner:{sw:"",rx:[[/\b([bcdfghjklmnpqrstvwxz]+)([aeiouy]\p{L}*)\s+([bcdfghjklmnpqrstvwxz]+)([aeiouy]\p{L}*)\b/giu,spoon]],
+  pre:["Excuse me, I mean: ","Pardon, that is: ","What I mean to say is: "],post:[" Wait, that came out wrong."," I mean what I said, more or less."," Or something like that."," Or whatever the word is."],mid:["I mean","rather","that is"]},
+ malaprop:{sw:"for all intents and purposes:for all intensive purposes,case in point:case and point,nip it in the bud:nip it in the butt,a blessing in disguise:a blessing in the skies,dog-eat-dog:doggy-dog,scapegoat:escape goat,wreak havoc:wreck havoc,pique:peek,bated breath:baited breath,free rein:free reign,toe the line:tow the line,deep-seated:deep-seeded,moot point:mute point,statute of limitations:statue of limitations,first and foremost:first and for most,specific:pacific,definitely:defiantly,ambulance:ambience,contagious:contiguous,illiterate:obliterate,there:their,their:there,your:you're,then:than,than:then,affect:effect,effect:affect,accept:except,except:accept,lose:loose,loose:lose,weather:whether,whether:weather,quiet:quite,quite:quiet,principal:principle,principle:principal,compliment:complement,complement:compliment,desert:dessert,dessert:desert,peace:piece,piece:peace,weight:wait,wait:weight,whole:hole,hole:whole,brake:break,break:brake,write:right,right:write,sale:sail,sail:sale,steal:steel,tail:tale,tale:tail",
+  rx:[],pre:["As they say, ","Mark my words, ","Mind you, ","If I may be so bold, "],post:[" Or so I've been told."," And I mean that wholeheartedly."," That's the long and short of it."," I'm quite sure of it."],mid:["as it were","if you will","so to speak"]},
+ telegram:{rm:'art,aux,contr,apos,polite,int,hedge,adv,comma,subj',
+  sw:"thank you:THANKS,hello:GREETINGS,arrive:ARRIVE,tomorrow:TOMORROW,money:FUNDS,urgent:URGENT,please:,I am:,you:YOU",
+  rx:[[/[.!?](?=\s|$)/g," STOP"]],fn:(w,r,s)=>r()<Math.min(1,s*1.2)?w.toUpperCase():w},
+ headline:{rm:'art,aux,contr,polite,int,hedge,subj',
+  sw:"said:says,announced:announces,found:finds,won:wins,lost:loses,died:dies,killed:kills,reported:reports,showed:shows,asked:asks,told:tells,went:goes,came:comes,made:makes,took:takes,will:to,and:&,about:over,people:locals,police:cops,man:man,woman:woman,children:kids,angry:outraged,upset:outraged,unhappy:outraged,surprising:shocking,new:new,big:massive,important:key,problem:crisis,plan:bid,idea:bid,try:bid,tries:bids",
+  rx:[],pre:["BREAKING: ","Report: ","Exclusive: ","Study: ","Sources: ","Opinion: "],post:[" - Developing."," - Sources say."," - Experts react."," - What we know."," - Officials silent."],
+  fn:(w,r,s)=>w.length>2&&!HLSMALL.has(w.toLowerCase())&&r()<Math.min(1,s*1.3)?cu(w):w},
+ minimal:{rm:'adj,adv,int,hedge,polite,excl,ellip,fill,conj,comma',sw:"",rx:[]},
+ blunt:{rm:'polite,hedge,int,adv,excl,ellip,fill',lw:['bad','fine'],
+  sw:"hello:hey,hi:hey,thanks:fine,amazing:fine,wonderful:fine,fantastic:fine,terrible:bad,awful:bad,horrible:bad,maybe:no,perhaps:no,unfortunately:,a bit:,somewhat:,sorry:",
+  rx:[],pre:["Look. ","Honestly? ","Bluntly: ","Let's be real. ","Facts: ","No sugarcoating: "],post:[" That's it."," Deal with it."," Not my problem."," Bluntly."," Facts."," Moving on."," Period."],mid:[]},
+ sleepy:{rm:'excl,caps',sw:"hello:hnnh hi,yes:mm yeah,no:mm no,morning:way too early,coffee:coffee please,work:work (ugh),tomorrow:later,now:eventually",
+  rx:[[/,/g,"\u2026"]],pre:["Mmm\u2026 ","*yawn* ","Five more minutes\u2026 ","Uhh\u2026 "],post:[" ...zzz."," *yawn*"," Five more minutes..."," Wake me later."," ...so tired."],mid:["*yawn*","zzz","mm"],
+  fn:(w,r,s)=>w.length>3&&r()<s*.3?w.replace(/[aeiou]/i,m=>m+m+m):w},
+ caffeine:{rm:'ellip,hedge',sw:"also:and also,then:and then,suddenly:SUDDENLY,coffee:COFFEE,soon:right now,later:in a sec,slow:too slow,wait:no wait",
+  rx:[],pre:["Okay okay okay so ","Oh my gosh ","Wait wait wait ","So basically ","Right right right ","Okay go! "],post:[" - and then - wait - "," ANYWAY!"," Okay go go go!"," More coffee!"," Can't stop!"," Okay bye!"],mid:["like","okay","so","right"],
+  fin:(x,r,s)=>x.replace(/([.!?])(\s+)(?=\p{L})/gu,(m)=>r()<Math.min(1,s*1.2)?' - ':m)},
+ echo:{rm:'excl',sw:"",rx:[],pre:[],post:[],
+  fin:(x,r,s)=>x.replace(/(\p{L}{3,})([.!?])(?=\s|$)/gu,(m,w,p)=>r()<Math.min(1,s*1.1)?w+p+' ...'+w.toLowerCase()+'... ...'+w.slice(-Math.max(2,Math.ceil(w.length/2))).toLowerCase()+'...':m)},
+ pauser:{rm:'comma,ellip',sw:"",rx:[],pre:["And so\u2026 ","Well\u2026 ","Now\u2026 "],post:[" Indeed."," Think about that."," And that is that."],mid:[],
+  fn:(w,r,s)=>w.length>2&&r()<s*.45?w+'\u2026':w,
+  fin:x=>x.replace(/\u2026([.!?,])/g,'\u2026').replace(/\u2026(\s*\u2026)+/g,'\u2026')},
+ hedger:{rm:'int,excl,caps',sw:"is:might be,are:might be,will:could,must:probably should,always:often,never:rarely,definitely:possibly,certainly:perhaps,sure:fairly sure",rx:[],
+  pre:["I could be wrong, but ","This might just be me, but ","Not to be difficult, but ","It's possible that ","I might be mistaken, but "],post:[" ...I think?"," But what do I know."," Or maybe not."," Probably. Possibly."," Don't quote me on that."],mid:["perhaps","maybe","I guess","sort of"],
+  fn:(w,r,s)=>HADJ.has(w.toLowerCase())&&r()<s*.7?pick(HEDG,r)+w:w},
+ pedant:{ex:1,cap:1,rm:'slang,hedge',sw:"a lot:a considerable amount,kids:children,gonna:going to,can:may,about:approximately,almost:nearly,maybe:possibly,literally:literally (in the literal sense),less:fewer,begs the question:raises the question,ironic:ironic (technically),nauseous:nauseating",rx:[],
+  pre:["Well, actually, ","Technically, ","To be precise, ","Strictly speaking, ","For the record, "],post:[" (citation needed)"," [sic]"," (see footnote 1)"," Technically."," Source: trust me."],mid:["technically","strictly speaking","to be precise"],
+  fn:(w,r,s)=>w.length>8&&r()<s*.08?w+'*':w},
+ passive:{rm:'caps',sw:"please:kindly,thanks:thanks so much,sorry:no worries,good:fine,great:great I guess,should:might want to,must:could maybe,asked:asked (twice),said:mentioned (twice),again:once again,late:fashionably late,wrong:interesting",rx:[],
+  pre:["Per my last message, ","Just a gentle reminder, ","No worries at all, but ","Not to be that person, but ","As previously mentioned, ","Friendly reminder: "],post:[" No pressure!"," (just saying)"," Thanks in advance!"," Totally fine either way :)"," Hope that helps!"," Whenever you get a chance."," But it's fine."],mid:["as I said","as discussed","just saying"]},
+ cat:{rm:'excl,caps,polite,int,long',lw:['nonsense','whatever'],
+  sw:"hello:what do you want,hi:oh. it's you,friend:servant,friends:servants,owner:servant,food:tribute,eat:consume,dinner:tribute,sleep:nap,tired:sleepy,home:territory,house:territory,love:tolerate,like:tolerate,dog:mutt,thanks:you may thank me,yes:perhaps,no:absolutely not,table:launch pad,glass:projectile,cup:projectile",
+  rx:[],pre:["Meow. ","Hmph. ","*stares* ","Ignoring you. ","Bored. ","*knocks cup off table* "],post:[" *blinks slowly*"," Meow."," ...feed me."," I knocked it off the table."," *leaves*"," *purrs*"," Sit. Stay. Obey."],mid:["*stares*","meow","hmph"]},
+ gamer:{sw:"good:GG,great:GG,bad:trash,easy:free,hard:sweaty,friend:teammate,friends:squad,enemy:noob,boss:final boss,money:gold,job:grind,work:grind,sleep:go AFK,leave:rage quit,lost:got wrecked,won:got the W,tired:low HP,hungry:need a health pack,hello:gl hf,yes:ez,no:nope,problem:bug,slow:laggy,lag:lag,start:spawn,die:respawn,died:got fragged,cheating:hacking",
+  rx:[],pre:["GG. ","Lag. ","Noob. ","Okay chat, ","Respawning. ","Quick tip: "],post:[" gg ez"," (lag)"," git gud"," AFK brb"," GG"," +1"," Press F."],mid:["ngl","literally","lowkey","ez"]},
+ hipster:{rm:'excl,lc',sw:"good:artisanal,great:impeccably curated,popular:mainstream,new:pre-ironic,old:vintage,coffee:single-origin pour-over,beer:small-batch IPA,food:farm-to-table cuisine,music:vinyl,famous:overrated,mainstream:sold out,cheap:thrifted,expensive:artisanal",rx:[],
+  pre:["Honestly, ","Before it was cool, ","It's a niche thing, but ","Ironically, ","You've probably never heard of it, but "],post:[" It's kind of underground."," Very authentic."," You wouldn't get it."," I was into it before it blew up."," It's ironic, really."," Small batch."," Vinyl only."],mid:["ironically","unironically","authentically"]},
+ startup:{sw:"help:empower,use:leverage,buy:onboard,start:launch,stop:sunset,problem:pain point,idea:disruptive idea,meeting:sync,fired:offboarded,fire:offboard,money:runway,friends:network,goal:OKR,work:hustle,plan:roadmap,big:10x,fast:blitzscaled,customers:users,users:community,fail:pivot,failed:pivoted,change:disrupt,new:next-gen,best:world-class,team:fam,job:mission,think:ideate,talk:circle back,later:in Q3,soon:by EOD",rx:[],
+  pre:["Big news: ","So excited to announce: ","Hot take: ","Unpopular opinion: ","Thrilled to share: ","Humbled to say: "],post:[" Let's disrupt."," Hiring!"," DM me."," Building in public."," We're pivoting."," Stay hungry."," Great things ahead."],mid:["at scale","in this space","going forward"]},
+ dad:{sw:"hello:hey champ,hi:hey kiddo,friend:pal,friends:pals,child:kiddo,children:kiddos,son:sport,daughter:kiddo,tired:running on fumes,money:cash,car:the ride,dinner:supper,tool:gadget,important:kind of a big deal,good:not bad,great:not bad not bad",rx:[],
+  pre:["Alright, ","Listen, champ, ","Back in my day, ","Hey kiddo, ","Fun fact: ","Well, "],post:[" Ask your mother."," Anyway, who wants pancakes?"," Measure twice, cut once."," Not bad, not bad."," Right, champ?"," Hi hungry, I'm Dad."," Now go ask your mom."],mid:["champ","kiddo","sport"]},
+ wine:{sw:"good:well-structured,great:a revelation,bad:corked,taste:palate,smell:nose,drink:sip,strong:full-bodied,light:crisp,sweet:off-dry,sour:acidic,old:aged,young:youthful,expensive:cellar-worthy,cheap:quaffable,big:bold,long:lingering,smooth:silky,food:pairing",rx:[],
+  pre:["On the nose, ","Notes of stone fruit, ","Interesting. ","Quite an expressive vintage: ","Swirl. Sniff. "],post:[" A lingering finish."," Hints of oak and regret."," Best cellared for ten years."," Very terroir-driven."," Pairs well with silence."," Notes of leather."],mid:["on the palate","with a hint of oak","structurally"]},
+ tour:{sw:"old:historic,big:magnificent,building:landmark,house:historic residence,people:visitors,friends:fellow travelers,hello:welcome,hi:welcome,bad:regrettable,famous:world-famous,street:avenue,food:local delicacy,buy:purchase a souvenir",rx:[],
+  pre:["On your left, ","If you look to your right, ","Now, ","As you can see, ","Please stay with the group. ","Fun fact: ","Watch your step, "],post:[" Please keep your hands inside the vehicle."," That concludes this stop."," Photos are welcome, flash is not."," Watch your step."," We have a gift shop."," Moving along, folks."],mid:["as you can see","folks","ladies and gentlemen"]},
+ captain:{sw:"go:warp,fast:at warp speed,friends:crew,friend:crewmate,boss:commander,house:starbase,home:homeworld,car:shuttle,computer:ship's computer,phone:comm badge,money:credits,food:replicated rations,drink:replicated beverage,problem:anomaly,bad:hostile,strange:anomalous,tomorrow:next cycle,today:this cycle,yesterday:last cycle,day:cycle,week:rotation,soon:imminently",rx:[],
+  pre:["Captain's log. ","Stardate 4101.7. ","Mission log: ","Red alert. ","Status report: ","Bridge to all decks: "],post:[" Engage."," Make it so... soon."," End log."," Shields holding."," Awaiting orders."," Set a course."," Scans show nothing unusual."],mid:["on the viewscreen","per sensors","at warp"]},
+ crier:{sw:"hello:hail,people:good people,everyone:good people,today:this very day,tomorrow:on the morrow,now:forthwith,soon:ere long,money:coin,bad:foul,good:fair,news:tidings,yes:aye,no:nay",rx:[],
+  pre:["HEAR YE, HEAR YE! ","Oyez, oyez! ","Gather round! ","Hark! ","Attend! "],post:[" So it is proclaimed!"," Hear ye!"," God save the village!"," Thus ends the proclamation."," Pass it on!"," *rings bell*"],mid:["hark","good people","mark ye"]},
+ diva:{rm:'hedge',sw:"very:absolutely,good:divine,great:stupendous,bad:a catastrophe,hello:darling,hi:darling,friend:darling,friends:darlings,tired:utterly drained,problem:a tragedy,small:tiny,fun:fabulous,cold:glacial,hot:scorching",rx:[],
+  pre:["Darling, ","Oh, the drama! ","Honestly, ","Dear heavens, ","Mwah! ","Gasp! "],post:[" I simply cannot."," The audience weeps."," Take a bow."," Darling, it's tragic."," *dramatic sigh*"," Curtain!"," I shall be in my dressing room."],mid:["darling","dear heavens","naturally"],
+  fn:(w,r,s)=>w.length>4&&r()<s*.08?w.toUpperCase():w},
+ villain:{rm:'polite,hedge',sw:"hello:well well well,hi:well well,friend:fool,friends:minions,enemy:nemesis,plan:master plan,idea:diabolical scheme,money:ill-gotten riches,boss:overlord,job:evil errand,work:scheme,good:pitiful,great:pitiful,bad:delicious,problem:inconvenience,tomorrow:when the world trembles,people:mortals,everyone:all of you,win:triumph,lose:suffer",rx:[],
+  pre:["Mwahaha! ","Foolish mortals! ","Behold! ","At last... ","Silence! ","Fools! "],post:[" Mwahaha!"," Tremble!"," It is all going according to plan."," Nothing can stop me now."," *thunder crash*"," Bwahaha!"," You are too late."],mid:["foolishly","naturally","as foretold"]},
+ scientist:{sw:"idea:hypothesis,try:experiment,fail:explode,problem:anomaly,tool:apparatus,house:laboratory,home:laboratory,friend:assistant,friends:assistants,strange:fascinating,mistake:happy accident,bad:wonderfully unstable,quick:instantaneous,quickly:instantaneously",rx:[],
+  pre:["Eureka! ","Fascinating! ","Behold my calculations! ","According to my notes, ","The experiment indicates that ","Hahaha! "],post:[" It is ALIVE!"," For SCIENCE!"," Results inconclusive. Repeat."," *something explodes*"," Mwahaha, the data!"," Hand me the beaker."," Stand back!"],mid:["fascinatingly","hypothetically","empirically"],
+  fn:(w,r,s)=>w.length>5&&r()<s*.06?w.toUpperCase():w},
+ hangry:{val:-1,vl:.35,sw:"wait:starve,later:after lunch,tomorrow:after breakfast,meeting:meeting without snacks,friend:friend with snacks,break:snack break,busy:too busy to eat,money:snack money,good:edible,bad:inedible,great:delicious,terrible:disgusting,slow:taking forever,long:forever,angry:hangry",rx:[],
+  pre:["Ugh. ","Can we eat first? ","I'm starving. ","Is there any food? ","Seriously? ","Feed me. "],post:[" I need a snack."," Can we get food?"," I'm so hungry."," Is it lunch yet?"," Everything is annoying when I'm hungry."," Where's the pizza?"," *stomach growls*"],mid:["ugh","starving","snack"]},
+ deduce:{sw:"think:deduce,know:deduce,see:observe,saw:observed,find:ascertain,found:ascertained,guess:surmise,maybe:conceivably,because:for the simple reason that,friend:colleague,mistake:oversight,strange:singular,problem:puzzle,idea:hypothesis",rx:[],
+  pre:["Elementary. ","Observe. ","It is quite obvious that ","I perceive that ","Interesting. ","The facts suggest that ","Naturally, "],post:[" The evidence is conclusive."," Elementary."," A trivial deduction."," The game is afoot."," Observe the details."," I deduced as much."," Quite obvious."],mid:["observe","evidently","naturally"]},
+ auction:{rm:'period',sw:"price:bid,money:dollars,buy:bid on,sell:auction off,good:a fine lot,old:antique,sold:SOLD,cheap:a bargain",rx:[],
+  pre:["Going once! ","Do I hear a bid? ","Sold! ","Who'll give me ten? ","Lot number one: ","Next up: "],post:[" Going twice!"," Sold to the lady in the back!"," Do I hear more?"," Any advance?"," Going, going, gone!"," Fair warning!"," Bid now!"],mid:["and a","now","who'll give me","do I hear"]},
+ fortune:{sw:"will:shall,soon:when the moon is full,tomorrow:when the stars align,friend:kindred spirit,enemy:shadow,money:fortune,luck:fate,change:transformation,problem:omen,good:auspicious,bad:ominous,maybe:the cards are unclear",rx:[],
+  pre:["The stars say ","Mercury is in retrograde, so ","I see... ","The cards reveal ","A great change approaches: ","Beware: "],post:[" The stars have spoken."," Trust your destiny."," A stranger will help you."," Beware of Tuesdays."," Mercury is to blame."," The omens are clear."," So it is written in the stars."],mid:["the cards say","as foretold","in time"]},
+ philosopher:{sw:"think:contemplate,know:comprehend,why:to what end,truth:Truth,life:existence,reality:the Real,good:virtuous,bad:vicious,idea:Idea,people:humankind,man:Man,money:material possession,problem:aporia,answer:synthesis,question:inquiry",rx:[],
+  pre:["One must ask: ","Consider, if you will, ","What, indeed, is ","Let us suppose: ","Perhaps, "],post:[" But what is truth?"," Or is it merely an illusion?"," Such is the human condition."," And yet, who can say?"," Discuss."," But does it exist at all?"],mid:["in a sense","one might say","dialectically"]}
+});
+Object.assign(PN,{sage:'Backwards sage',lisper:'Lisper',spooner:'Spoonerist',malaprop:'Malapropist',telegram:'Telegram',headline:'Newspaper headline',minimal:'Minimalist',blunt:'Brutally blunt',sleepy:'Sleepy',caffeine:'Over-caffeinated',echo:'Echo',pauser:'Dramatic pauser',hedger:'Hedger',pedant:'Pedant',passive:'Passive-aggressive',cat:'Cat',gamer:'Gamer',hipster:'Hipster',startup:'Startup founder',dad:'Dad',wine:'Wine snob',tour:'Tour guide',captain:'Space captain',crier:'Town crier',diva:'Theater diva',villain:'Supervillain',scientist:'Mad scientist',hangry:'Hangry',deduce:'Deductive detective',auction:'Auctioneer',fortune:'Fortune teller',philosopher:'Philosopher'});
+Object.assign(PD,{sage:'a wise old sage who speaks in inverted sentences, putting the object first (Patience, you must learn)',lisper:'someone with a lisp who turns s and z into th',spooner:'a speaker who swaps the first sounds of neighboring words (spoonerisms)',malaprop:'a confident speaker who keeps using the wrong but similar-sounding word or phrase',telegram:'a telegram: all caps, no articles or small words, every sentence ends with STOP',headline:'a newspaper headline: terse, present tense, no articles, dramatic',minimal:'a minimalist who cuts every unnecessary adjective, adverb and filler word',blunt:'a brutally blunt person with no politeness, no hedging and no filler',sleepy:'a sleepy person yawning, trailing off and wanting five more minutes',caffeine:'someone over-caffeinated, talking fast in run-on sentences',echo:'a voice in a cave: the last word of every sentence echoes back',pauser:'a speaker who makes long dramatic pauses... between... words',hedger:'someone who hedges everything with maybe, sort of and I could be wrong',pedant:'a pedantic know-it-all who says well, actually and corrects small details',passive:'a passive-aggressive coworker: sweet words with a sting underneath',cat:'a cat who is bored, superior and expects tribute',gamer:'an online gamer using gaming slang like GG, noob and lag',hipster:'a hipster who liked everything before it was cool, in lower case',startup:'a startup founder full of buzzwords like disrupt, pivot and 10x',dad:'a dad with dad jokes who calls everyone champ or kiddo',wine:'a wine snob describing everything like a tasting note',tour:'a tour guide pointing things out to a group',captain:'a starship captain dictating a log entry',crier:'a medieval town crier proclaiming news',diva:'a theater diva who makes everything dramatic, darling',villain:'a cartoon supervillain gloating about the master plan',scientist:'a mad scientist excited about experiments',hangry:'someone so hungry they are angry at everything',deduce:'a Victorian detective who deduces everything and finds it elementary',auction:'a fast-talking auctioneer calling out bids',fortune:'a fortune teller reading omens in the stars',philosopher:'a philosopher who turns everything into a deep question'});
 </script>
 <script>
 /* ===== tools.js ===== */
@@ -1138,6 +1250,98 @@ const TG={Case:['upper','lower','title','sentence','alt','swap','camel','pascal'
  Encode:['morse','nato','bin','hex','b64','b64d','urlenc','html','rot13','atbash'],
  Lines:['nolines','sort','sortz','sortn','revl','shuffle','dedupe','noblank','trim','nums','bullets','wrap','unwrap'],
  Analyze:['freq','acro']};
+
+/* ---- more tools (batch 3): Case, Reverse, Style, Encode, Lines, Analyze and a new Clean group ---- */
+const SMALLCAPS={a:'ᴀ',b:'ʙ',c:'ᴄ',d:'ᴅ',e:'ᴇ',f:'ꜰ',g:'ɢ',h:'ʜ',i:'ɪ',j:'ᴊ',k:'ᴋ',l:'ʟ',m:'ᴍ',n:'ɴ',o:'ᴏ',p:'ᴘ',q:'ǫ',r:'ʀ',s:'ꜱ',t:'ᴛ',u:'ᴜ',v:'ᴠ',w:'ᴡ',x:'x',y:'ʏ',z:'ᴢ'};
+const SUPER={a:'ᵃ',b:'ᵇ',c:'ᶜ',d:'ᵈ',e:'ᵉ',f:'ᶠ',g:'ᵍ',h:'ʰ',i:'ⁱ',j:'ʲ',k:'ᵏ',l:'ˡ',m:'ᵐ',n:'ⁿ',o:'ᵒ',p:'ᵖ',q:'q',r:'ʳ',s:'ˢ',t:'ᵗ',u:'ᵘ',v:'ᵛ',w:'ʷ',x:'ˣ',y:'ʸ',z:'ᶻ',0:'⁰',1:'¹',2:'²',3:'³',4:'⁴',5:'⁵',6:'⁶',7:'⁷',8:'⁸',9:'⁹','+':'⁺','-':'⁻','=':'⁼','(':'⁽',')':'⁾'};
+const DBL_HOLE={C:'ℂ',H:'ℍ',N:'ℕ',P:'ℙ',Q:'ℚ',R:'ℝ',Z:'ℤ'};
+const BRL={a:'⠁',b:'⠃',c:'⠉',d:'⠙',e:'⠑',f:'⠋',g:'⠛',h:'⠓',i:'⠊',j:'⠚',k:'⠅',l:'⠇',m:'⠍',n:'⠝',o:'⠕',p:'⠏',q:'⠟',r:'⠗',s:'⠎',t:'⠞',u:'⠥',v:'⠧',w:'⠺',x:'⠭',y:'⠽',z:'⠵',',':'⠂','.':'⠲','?':'⠦','!':'⠖',"'":'⠄','-':'⠤',';':'⠆',':':'⠒'};
+const ONES20='zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' ');
+const TENS10='_ _ twenty thirty forty fifty sixty seventy eighty ninety'.split(' ');
+const n2w=n=>{if(n<20)return ONES20[n];if(n<100)return TENS10[Math.floor(n/10)]+(n%10?'-'+ONES20[n%10]:'');
+ if(n<1000)return ONES20[Math.floor(n/100)]+' hundred'+(n%100?' '+n2w(n%100):'');
+ for(const[v,nm]of[[1e12,'trillion'],[1e9,'billion'],[1e6,'million'],[1e3,'thousand']])if(n>=v)return n2w(Math.floor(n/v))+' '+nm+(n%v?' '+n2w(n%v):'');return String(n)};
+const toRoman=n=>{let o='';[[1000,'M'],[900,'CM'],[500,'D'],[400,'CD'],[100,'C'],[90,'XC'],[50,'L'],[40,'XL'],[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']].forEach(([v,s])=>{while(n>=v){o+=s;n-=v}});return o};
+const NUMRE=/(?<![\d.,])\d+(?![\d]|[.,]\d)/g;
+const uniqList=a=>[...new Set(a)];
+const listOr=a=>a.length?a.join('\n'):'(none found)';
+const bar=(n,max,w=30)=>'█'.repeat(Math.max(n?1:0,Math.round(n/max*w)));
+const wordsOf=s=>(s.match(/[\p{L}\p{N}'\u2019-]+/gu)||[]).filter(w=>/[\p{L}\p{N}]/u.test(w));
+const fromBytes=a=>{try{return new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(a))}catch(e){return '(not valid UTF-8 text)'}};
+const MORSE_R=Object.fromEntries(Object.entries(MORSE).map(([k,v])=>[v,k]));
+Object.assign(TOOLS,{
+ constant:['CONSTANT_CASE',perLine(l=>TW(l).join('_').toUpperCase()),0],
+ dotc:['dot.case',perLine(l=>TW(l).join('.')),0],
+ train:['Train-Case',perLine(l=>TW(l).map(cap1).join('-')),0],
+ rnd:['rAnDoM cAsE',(s,r)=>s.replace(/\p{L}/gu,c=>r()<.5?c.toUpperCase():c.toLowerCase()),1],
+ linecap:['Capitalize each line',perLine(l=>l.replace(/\p{L}/u,c=>c.toUpperCase())),1],
+ revs:['Reverse sentence order',s=>s.split(/(?<=[.!?])\s+/).reverse().join(' '),0],
+ revp:['Reverse paragraph order',s=>s.split(/\n{2,}/).reverse().join('\n\n'),0],
+ script:['𝓢𝓬𝓻𝓲𝓹𝓽',s=>fancy(s,0x1D4D0,0x1D4EA,0x1D7CE),1],
+ fraktur:['𝕱𝖗𝖆𝖐𝖙𝖚𝖗',s=>fancy(s,0x1D56C,0x1D586,0x1D7CE),1],
+ double:['𝔻𝕠𝕦𝕓𝕝𝕖-𝕤𝕥𝕣𝕦𝕔𝕜',s=>Array.from(s,c=>{const k=c.codePointAt(0);return DBL_HOLE[c]||(k>=65&&k<=90?String.fromCodePoint(0x1D538+k-65):k>=97&&k<=122?String.fromCodePoint(0x1D552+k-97):k>=48&&k<=57?String.fromCodePoint(0x1D7D8+k-48):c)}).join(''),1],
+ smallcaps:['ꜱᴍᴀʟʟ ᴄᴀᴘꜱ',s=>Array.from(s,c=>SMALLCAPS[c.toLowerCase()]||c).join(''),1],
+ sup:['Sᵘᵖᵉʳˢᶜʳⁱᵖᵗ',s=>Array.from(s,c=>SUPER[c.toLowerCase()]||c).join(''),1],
+ sparkle:['✨ Sparkle ✨',s=>s.replace(/ +/g,' ✨ '),1],
+ shout:['SHOUT!!!',s=>s.toUpperCase().replace(/[.?]+(?=\s|$)/g,'!!!'),1],
+ ubbi:['Ubbi Dubbi',s=>s.replace(/\p{L}+/gu,w=>{const e=w.length>3&&/[^aeiou]e$/i.test(w)?1:0,h=e?w.slice(0,-1):w;return mc(h.replace(/(?<!q)[aeiou]+/gi,v=>'ub'+v.toLowerCase()),w)+(e?w.slice(-1):'')}),1],
+ camb:['Scramble inner letters',(s,r)=>s.replace(/\p{L}{4,}/gu,w=>{const a=[...w],m=shuf(a.slice(1,-1),r);return a[0]+m.join('')+a[a.length-1]}),1],
+ redact:['Redact random words',(s,r)=>s.replace(/[\p{L}\p{N}]+/gu,w=>r()<.25?'█'.repeat(w.length):w),0],
+ urld:['URL decode',s=>{try{return decodeURIComponent(s.replace(/\+/g,' '))}catch(e){return '(not valid URL encoding)'}},0],
+ htmld:['HTML unescape',s=>s.replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos|nbsp);/gi,(m,e)=>{const l=e.toLowerCase();if(l[0]==='#')return String.fromCodePoint(l[1]==='x'?parseInt(l.slice(2),16):parseInt(l.slice(1),10));return{amp:'&',lt:'<',gt:'>',quot:'"',apos:"'",nbsp:'\u00A0'}[l]}),0],
+ hexd:['Hex to text',s=>{const p=s.trim().split(/[\s,]+/).map(x=>x.replace(/^0x/i,'')).filter(Boolean);return p.every(x=>/^[0-9a-f]{1,2}$/i.test(x))?fromBytes(p.map(x=>parseInt(x,16))):'(not valid hex bytes)'},0],
+ bind:['Binary to text',s=>{const p=s.trim().split(/\s+/).filter(Boolean);return p.every(x=>/^[01]{1,8}$/.test(x))?fromBytes(p.map(x=>parseInt(x,2))):'(not valid binary bytes)'},0],
+ morsed:['Morse to text',s=>s.trim().split(/\s*\/\s*|\n/).map(w=>w.split(/\s+/).map(c=>MORSE_R[c]??'?').join('')).join(' '),0],
+ asc:['Text to char codes',s=>Array.from(s,c=>c.codePointAt(0)).join(' '),0],
+ uni:['Text to U+ code points',s=>Array.from(s,c=>'U+'+c.codePointAt(0).toString(16).toUpperCase().padStart(4,'0')).join(' '),0],
+ brl:['Braille',s=>s.replace(/[A-Za-z]|\d+|[,.?!'\-;:]/g,m=>/^\d/.test(m)?'⠼'+Array.from(m,d=>BRL['jabcdefghi'[d]]).join(''):/[A-Z]/.test(m)?'⠠'+BRL[m.toLowerCase()]:BRL[m]),0],
+ caesar:['Caesar shift +3',s=>rot(s,i=>(i+3)%26),0],
+ sortlen:['Sort lines by length',s=>s.split('\n').sort((a,b)=>a.length-b.length||a.localeCompare(b)).join('\n'),0],
+ dupes:['Show only duplicated lines',s=>{const m=new Map();s.split('\n').forEach(l=>m.set(l,(m.get(l)||0)+1));return listOr([...m].filter(([l,n])=>n>1&&l.trim()).map(([l])=>l))},0],
+ single:['Keep lines that appear once',s=>{const a=s.split('\n'),m=new Map();a.forEach(l=>m.set(l,(m.get(l)||0)+1));return a.filter(l=>m.get(l)===1).join('\n')},0],
+ indent:['Indent lines (4 spaces)',s=>s.split('\n').map(l=>l.trim()?'    '+l:l).join('\n'),0],
+ unindent:['Remove indentation',s=>s.split('\n').map(l=>l.replace(/^(?: {1,4}|\t)/,'')).join('\n'),0],
+ quote:['Quote lines (> )',s=>s.split('\n').map(l=>'> '+l).join('\n'),0],
+ wordlines:['One word per line',s=>s.split(/\s+/).filter(Boolean).join('\n'),0],
+ sents:['One sentence per line',s=>s.split('\n').flatMap(l=>l.split(/(?<=[.!?])\s+/)).filter(x=>x.trim()).join('\n'),0],
+ csv:['Join lines with commas',s=>s.split('\n').map(l=>l.trim()).filter(Boolean).join(', '),0],
+ splitc:['Split commas into lines',s=>s.split(/\s*,\s*/).filter(Boolean).join('\n'),0],
+ dbl:['Blank line between lines',s=>s.split('\n').filter(l=>l.trim()).join('\n\n'),0],
+ sortw:['Sort words in each line',perLine(l=>l.split(/\s+/).filter(Boolean).sort((a,b)=>a.localeCompare(b)).join(' ')),0],
+ letters:['Letter the lines (a) b) c)',s=>{let k=0;return s.split('\n').map(l=>l.trim()?String.fromCharCode(97+k%26)+(k++>=26?'2':'')+') '+l:l).join('\n')},0],
+ straight:['Straighten quotes',s=>s.replace(/[\u2018\u2019\u201A\u201B]/g,"'").replace(/[\u201C\u201D\u201E\u201F]/g,'"'),0],
+ curly:['Curl quotes',s=>s.replace(/(^|[\s(\[{\u2014\u2013-])"/g,'$1\u201C').replace(/"/g,'\u201D').replace(/(^|[\s(\[{\u2014\u2013-])'/g,'$1\u2018').replace(/'/g,'\u2019'),0],
+ dashes:['Fancy dashes and dots',s=>s.replace(/\.{3}/g,'\u2026').replace(/ -- | - /g,' \u2014 ').replace(/--/g,'\u2014').replace(/(\d)-(\d)/g,'$1\u2013$2'),0],
+ zw:['Remove invisible characters',s=>s.replace(/[\u200B-\u200D\uFEFF\u2060\u00AD]/g,'').replace(/[\u00A0\u1680\u2000-\u200A\u202F\u205F\u3000]/g,' '),0],
+ noacc:['Strip accents',s=>s.normalize('NFD').replace(/\p{M}+/gu,'').normalize('NFC'),0],
+ ascii:['Plain ASCII only',s=>s.replace(/[\u2018\u2019]/g,"'").replace(/[\u201C\u201D]/g,'"').replace(/[\u2013\u2014]/g,'-').replace(/\u2026/g,'...').normalize('NFD').replace(/\p{M}+/gu,'').replace(/[^\x00-\x7F]/g,''),0],
+ noemoji:['Strip emoji',s=>s.replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu,'').replace(/ {2,}/g,' '),0],
+ nopunct:['Strip punctuation',s=>s.replace(/[^\p{L}\p{N}\s]/gu,''),0],
+ nodig:['Strip digits',s=>s.replace(/\p{N}+/gu,'').replace(/ {2,}/g,' '),0],
+ tab2sp:['Tabs to 4 spaces',s=>s.replace(/\t/g,'    '),0],
+ stats:['Text statistics',s=>{const w=wordsOf(s),sy=w.reduce((a,x)=>a+sylCount(x),0),sn=(s.match(/[.!?]+(\s|$)/g)||[]).length,pr=s.split(/\n{2,}/).filter(x=>x.trim()).length;
+  return ['Characters: '+cc(s),'Characters (no spaces): '+cc(s.replace(/\s/g,'')),'Words: '+w.length,'Unique words: '+new Set(w.map(x=>x.toLowerCase())).size,'Sentences: '+sn,'Paragraphs: '+pr,'Lines: '+(s?s.split('\n').length:0),'Syllables: '+sy,'Average word length: '+(w.length?(w.join('').length/w.length).toFixed(1):0),'Longest word: '+(w.sort((a,b)=>b.length-a.length)[0]||''),'Reading time: '+Math.max(1,Math.round(w.length/200*60))+' s (at 200 words per minute)','Speaking time: '+Math.max(1,Math.round(w.length/130*60))+' s (at 130 words per minute)'].join('\n')},0],
+ longw:['Longest words',s=>listOr(uniqList(wordsOf(s).map(w=>w.toLowerCase())).sort((a,b)=>b.length-a.length||a.localeCompare(b)).slice(0,15).map(w=>w.length+'  '+w)),0],
+ lenfreq:['Word length chart',s=>{const m=new Map();wordsOf(s).forEach(w=>m.set(w.length,(m.get(w.length)||0)+1));if(!m.size)return '(no words)';const mx=Math.max(...m.values()),top=Math.max(...m.keys());return Array.from({length:top},(_,i)=>i+1).map(n=>String(n).padStart(2)+' | '+bar(m.get(n)||0,mx).padEnd(30)+' '+(m.get(n)||0)).join('\n')},0],
+ charfreq:['Letter frequency chart',s=>{const m=new Map();(s.toLowerCase().match(/\p{L}/gu)||[]).forEach(c=>m.set(c,(m.get(c)||0)+1));if(!m.size)return '(no letters)';const a=[...m].sort((x,y)=>y[1]-x[1]||x[0].localeCompare(y[0])).slice(0,26),mx=a[0][1];return a.map(([c,n])=>c+' | '+bar(n,mx).padEnd(30)+' '+n).join('\n')},0],
+ syls:['Syllable count per line',s=>s.split('\n').map(l=>l.trim()?wordsOf(l).reduce((a,x)=>a+sylCount(x),0)+'  '+l:l).join('\n'),0],
+ numw:['Numbers to words',s=>s.replace(NUMRE,m=>m.length>15?m:n2w(Number(m))),0],
+ roman:['Numbers to Roman numerals',s=>s.replace(NUMRE,m=>{const n=Number(m);return n>=1&&n<4000&&m.length<5?toRoman(n):m}),0],
+ urls:['Extract links',s=>listOr(uniqList((s.match(/https?:\/\/[^\s<>"')\]]+|www\.[^\s<>"')\]]+/gi)||[]).map(u=>u.replace(/[.,;:!?]+$/,'')))),0],
+ emails:['Extract e-mail addresses',s=>listOr(uniqList(s.match(/[\w.+-]+@[\w-]+\.[\w.-]*\w/g)||[])),0],
+ nums:['Extract numbers',s=>listOr(s.match(/-?\d+(?:[.,]\d+)*/g)||[]),0],
+ tags:['Extract #tags and @mentions',s=>listOr(uniqList(s.match(/(?<![\w@#])[#@]\w+/g)||[])),0],
+ palin:['Palindrome check',s=>s.split('\n').map(l=>{const k=Array.from(l.toLowerCase().replace(/[^\p{L}\p{N}]/gu,''));return l.trim()?(k.length>1&&k.join('')===k.reverse().join('')?'\u2713 ':'\u2717 ')+l:l}).join('\n'),0],
+ sortl:['Sort letters in each word',s=>s.replace(/\p{L}+/gu,w=>Array.from(w.toLowerCase()).sort().join('')),0],
+ uniqw:['Unique words, A-Z',s=>listOr(uniqList(wordsOf(s).map(w=>w.toLowerCase())).sort((a,b)=>a.localeCompare(b))),0]
+});
+TG.Case.push('constant','dotc','train','rnd','linecap');
+TG.Reverse.push('revs','revp');
+TG.Style.push('script','fraktur','double','smallcaps','sup','sparkle','shout','ubbi','camb','redact');
+TG.Encode.push('urld','htmld','hexd','bind','morsed','asc','uni','brl','caesar');
+TG.Lines.push('sortlen','dupes','single','indent','unindent','quote','wordlines','sents','csv','splitc','dbl','sortw','letters');
+TG.Analyze.push('stats','longw','lenfreq','charfreq','syls','numw','roman','urls','emails','nums','tags','palin','sortl','uniqw');
+TG.Clean=['straight','curly','dashes','zw','noacc','ascii','noemoji','nopunct','nodig','tab2sp'];
 </script>
 <script>
 /* ===== aitasks.js ===== */
