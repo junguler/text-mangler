@@ -48,6 +48,18 @@ Keep these files in one folder. The page works without the last three until you 
 - **Tools**: 115 exact text tools in groups (Case, Reverse, Style, Encode, Lines, Analyze, Clean), defined in
   the tools section of `index.html` as `key:[name, function, protect]`. List a new one in `TG` to place it in a group.
 
+## Look
+
+Flat dark theme: 1px lines, no shadows, no text stroke. It lives in `<style id="dark-reskin">` and a small script right under it in `index.html`.
+
+- **Color per visit**: every page load picks one of six accents (yellow, green, cyan, blue, magenta, red) at random, never the same twice in a row
+  (remembered in `localStorage` under `tmThemeLast`), and tints the page surfaces, lines, text and the accent with it. Contrast is re-checked
+  (accent against the page at 3:1 or better, black text on every accent fill at 4.5:1 or better).
+- **Color per tab**: each tab gets its own color by rotating the hue of the visit color (Shrink 0, Tone +72, Typos +144, Personality +216, Tools +288;
+  Fix typos +180 and Clean up +108 inside the Typos tab). Inactive tabs show their color as an underline, the active tab is filled with it, and the
+  slider, output border, highlights and checkboxes follow the active tab. To change the spread, edit `TABHUE` in the script.
+- The untinted fallback values (purple accent) are at the top of the reskin style block.
+
 ## AI assist
 
 ## Fix typos, offline (no AI needed)

@@ -4,13 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#2b2b2b">
+<meta name="theme-color" content="#121212">
 <meta name="description" content="Text Mangler: shrink, enlarge, re-tone, typo and personality transforms for text, plus an optional AI that runs in your browser.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src data:; connect-src 'self' blob: https://cdn.jsdelivr.net; worker-src 'self' blob:; form-action 'none'; base-uri 'none'">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23ffd100'/%3E%3Ctext x='8' y='12' font-size='11' font-family='monospace' font-weight='bold' text-anchor='middle' fill='%23000'%3ET%3C/text%3E%3C/svg%3E">
 <title>Text Mangler</title>
 <style>
-/* Concrete Signal - same look as the M3U tool pages. System fonts only, no external requests. */
+/* Base layout (Concrete Signal proportions). The look itself is the flat dark reskin below. System fonts only, no external requests. */
 [hidden]{display:none!important}
 :root{--concrete:#2b2b2b;--panel:#1a1a1a;--line:#e6e6e6;--ink:#000;--text:#fff;--muted:#bdbdbd;--orange:#ff6a1a;--pink:#ff4fa3;--violet:#a77bff;--green:#3ddc84;--yellow:#ffd100;--blue:#3d8bff;--teal:#2ee6d6;--bw:4px;--mono:ui-monospace,Consolas,"Courier New",monospace;--c:var(--orange)}
 *,*::before,*::after{box-sizing:border-box}
@@ -111,6 +111,91 @@ body:has(dialog[open]){overflow:hidden}
 .aitune>label:last-of-type{margin-left:12px}.aistat{flex:1 1 220px;min-width:0}.aistat b{min-width:0;overflow-wrap:break-word}
 .aiset{margin:10px 0 0;padding-top:10px;border-top:2px dashed var(--muted)}.aiset>.row{margin-top:8px}
 </style>
+<style id="dark-reskin">
+/* Flat dark look (replaces Concrete Signal): thin lines, no shadows, no text stroke. A small script below tints it
+   per visit and hue-rotates the visit color into one color per tab; the values here are the untinted fallback. */
+:root{--concrete:#121212;--panel:#1a1a1a;--line:#3a3a3a;--text:#f0f0f0;--muted:#9e9e9e;--btn:#242424;--yellow:#9b5de5;
+--ok:#6bbf6b;--warn:#d4a24c;--err:#e5675b;--bw:1px;
+--green:var(--ok);--pink:var(--err);--orange:var(--warn);--teal:var(--yellow);--blue:var(--yellow);--violet:var(--yellow);
+--t-size:var(--yellow);--t-tone:var(--yellow);--t-tadd:var(--yellow);--t-pers:var(--yellow);--t-tools:var(--yellow);--t-fix:var(--yellow);--t-clean:var(--yellow);--c:var(--yellow)}
+*,*::before,*::after{box-shadow:none!important;-webkit-text-stroke:0!important;text-shadow:none!important}
+body{padding:20px 10px 48px}
+h1{margin:-20px -20px 16px;padding:8px 14px;font-size:1.5em;font-weight:800;letter-spacing:.02em}
+.container{border-width:1px}
+button{--b:var(--btn)!important;color:var(--text);border:1px solid var(--line);font-weight:700;letter-spacing:.03em}
+button:hover{filter:none;transform:none;background:color-mix(in srgb,var(--btn),var(--text) 9%)}
+button:active{transform:none;background:color-mix(in srgb,var(--btn),var(--text) 16%)}
+button:disabled{filter:none;transform:none;background:var(--btn)}
+html .tabs button:not(.on){--tc:var(--yellow);background:var(--panel);color:var(--text);border:1px solid var(--line);border-bottom:3px solid var(--tc)}
+html .tabs button:not(.on):hover{background:color-mix(in srgb,var(--panel),var(--tc) 20%)}
+html .tabs button.on{background:var(--tc);color:#000;border-color:var(--tc);outline:0}
+html .tabs button{font-weight:800}
+html .seg button:not(.on){background:var(--btn);color:var(--text);border-color:var(--line)}
+html .seg button.on{background:var(--c);color:#000;border-color:var(--c)}
+html .seg button.on:hover{background:var(--c);filter:brightness(1.1)}
+.panel{border-width:1px}
+.opts,.aiset{border-top:1px dashed var(--line)}
+textarea,input[type=text],select,#out{border-width:1px}
+#out{border-color:var(--c)}
+textarea:focus,input:focus,select:focus{border-color:var(--c)}
+:focus-visible{outline-width:2px;outline-color:var(--c)}
+input[type=range]::-webkit-slider-thumb{width:14px;height:28px;background:var(--text);border:1px solid var(--ink)}
+input[type=range]::-moz-range-thumb{width:12px;height:26px;background:var(--text);border:1px solid var(--ink)}
+.val,#aitime{color:var(--c)}
+#stat{border-width:1px;color:var(--c)}
+.chip{border-width:1px}.chip:hover{border-color:var(--c)}
+.steps li{border-width:1px}
+#ailog{border-width:1px}
+.ibtn{color:var(--c);border-color:var(--line)}
+.dhd .ibtn{color:var(--ink)}
+dialog{border-width:1px}
+a{color:var(--c)}
+</style>
+<script>
+/* Per-visit color: every page load picks one of six accents at random (never the same twice in a row) and re-tints
+   the dark theme in place: surfaces, lines, text and the accent, keeping the theme's lightness values and
+   re-checking contrast. The tabs get their own colors by rotating the hue of the visit color (same saturation and
+   lightness rules), so each tab stays recognisable while the page still has one color family per visit.
+   No controls, nothing exposed. */
+(function(){
+"use strict";
+var COLORS=["#ffd500","#22c55e","#06d6e0","#2f6bff","#e61fd0","#ff2d2d"],KEY="tmThemeLast";
+var TABHUE={"--t-size":0,"--t-tone":72,"--t-tadd":144,"--t-pers":216,"--t-tools":288,"--t-fix":180,"--t-clean":108};
+var store=(function(){try{var ls=window.localStorage;ls.getItem("__probe");return ls}catch(e){var m={};return{getItem:function(k){return k in m?m[k]:null},setItem:function(k,v){m[k]=String(v)}}}})();
+var last=NaN;try{last=parseInt(store.getItem(KEY),10)}catch(e){}
+var idx;do{idx=Math.floor(Math.random()*COLORS.length)}while(idx===last&&COLORS.length>1);
+try{store.setItem(KEY,String(idx))}catch(e){}
+var visit=COLORS[idx];
+function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
+function hexToRgb(h){h=h.replace("#","");return{r:parseInt(h.substr(0,2),16),g:parseInt(h.substr(2,2),16),b:parseInt(h.substr(4,2),16)}}
+function hexToHsl(hex){var c=hexToRgb(hex),r=c.r/255,g=c.g/255,b=c.b/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),h=0,s=0,l=(mx+mn)/2,d=mx-mn;
+ if(d!==0){s=d/(1-Math.abs(2*l-1));if(mx===r)h=60*(((g-b)/d)%6);else if(mx===g)h=60*((b-r)/d+2);else h=60*((r-g)/d+4)}
+ if(h<0)h+=360;return{h:h,s:s*100,l:l*100}}
+function hslToHex(h,s,l){h=((h%360)+360)%360;s/=100;l/=100;var c=(1-Math.abs(2*l-1))*s,x=c*(1-Math.abs((h/60)%2-1)),m=l-c/2,r,g,b;
+ if(h<60){r=c;g=x;b=0}else if(h<120){r=x;g=c;b=0}else if(h<180){r=0;g=c;b=x}else if(h<240){r=0;g=x;b=c}else if(h<300){r=x;g=0;b=c}else{r=c;g=0;b=x}
+ function t(v){return Math.max(0,Math.min(255,Math.round((v+m)*255))).toString(16).padStart(2,"0")}return"#"+t(r)+t(g)+t(b)}
+function lum(hex){var c=hexToRgb(hex),f=function(x){x/=255;return x<=0.03928?x/12.92:Math.pow((x+0.055)/1.055,2.4)};return 0.2126*f(c.r)+0.7152*f(c.g)+0.0722*f(c.b)}
+function ratio(a,b){var x=lum(a),y=lum(b);return(Math.max(x,y)+0.05)/(Math.min(x,y)+0.05)}
+function readable(base,bg,min){if(ratio(base,bg)>=min)return base;var inv="#"+["r","g","b"].map(function(k){return(255-hexToRgb(base)[k]).toString(16).padStart(2,"0")}).join("");
+ if(ratio(inv,bg)>=min)return inv;return ratio("#ffffff",bg)>=ratio("#000000",bg)?"#ffffff":"#000000"}
+function visible(hex,bg,target,maxShift){if(ratio(hex,bg)>=target)return hex;var hsl=hexToHsl(hex),dir=lum(bg)<0.5?1:-1,best=hex,br=ratio(hex,bg);
+ for(var i=1;i<=(maxShift||40);i++){var nl=clamp(hsl.l+dir*i,0,100),cand=hslToHex(hsl.h,hsl.s,nl),r=ratio(cand,bg);if(r>br){br=r;best=cand}if(r>=target)return cand;if(nl<=0||nl>=100)break}return best}
+var STOCK={"--concrete":"#121212","--panel":"#1a1a1a","--btn":"#242424","--line":"#3a3a3a","--text":"#f0f0f0","--muted":"#9e9e9e"},STOCK_ACCENT_L=65;
+var v=hexToHsl(visit),h=v.h,s=v.s,out={};
+function tint(hex,amt){var c=hexToHsl(hex);if(c.l<=1)return hex;return hslToHex(h,clamp(Math.max(c.s,amt),0,100),Math.min(c.l,98))}
+["--concrete","--panel","--btn"].forEach(function(k){out[k]=tint(STOCK[k],Math.min(s*0.55,55))});
+var bg=out["--concrete"];
+["--text","--muted"].forEach(function(k){var need=Math.min(ratio(STOCK[k],STOCK["--concrete"]),4.5)*0.98;out[k]=readable(tint(STOCK[k],Math.min(s*0.25,25)),bg,need)});
+out["--line"]=tint(STOCK["--line"],Math.min(s*0.5,50));
+/* one accent per hue: contrast >=3 on the page and black text readable on it (accent fills carry black ink) */
+function accent(hue){var a=visible(hslToHex(hue,s,STOCK_ACCENT_L),bg,3,60),L=hexToHsl(a).l;
+ while(L<=97&&ratio(a,"#000000")<4.5){L++;a=hslToHex(hue,s,L)}return a}
+out["--yellow"]=accent(h);
+for(var k in TABHUE)out[k]=accent(h+TABHUE[k]);
+var root=document.documentElement.style;for(var n in out)root.setProperty(n,out[n]);
+try{var meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.setAttribute("content",out["--concrete"])}catch(e){}
+})();
+</script>
 <script>window.coi={shouldRegister:()=>location.protocol==='http:'||location.protocol==='https:'}</script>
 <script src="coi-serviceworker.js"></script>
 </head>
@@ -1386,7 +1471,7 @@ function aiSpec(c){
 <script>
 /* ===== ui.js ===== */
 //UI
-const $=s=>document.querySelector(s),TABS=[['size','Shrink / Enlarge','--orange'],['tone','Tone','--teal'],['tadd','Typos','--pink'],['pers','Personality','--violet'],['tools','Tools','--blue']];
+const $=s=>document.querySelector(s),TABS=[['size','Shrink / Enlarge','--t-size'],['tone','Tone','--t-tone'],['tadd','Typos','--t-tadd'],['pers','Personality','--t-pers'],['tools','Tools','--t-tools']];
 const S={
  size:["The old lighthouse at the edge of the harbor had been abandoned for nearly twenty years, but the villagers still talked about it every evening. They said that on foggy nights the lamp would flicker back to life, although nobody had actually seen anyone climb the stairs. Last spring, a young engineer decided to investigate the mystery, and she spent a whole week inside the tower with nothing but a flashlight and a notebook. In the end, she discovered that a loose cable was swinging in the wind and touching an old battery.",
   "Making a good cup of coffee is really not as difficult as most people think, but it does require a little bit of patience. First, you should always use fresh beans and grind them just before brewing, because the flavor fades very quickly. Next, the water should be hot but not boiling, since boiling water can make the coffee taste bitter. Finally, be sure to pour slowly and enjoy the wonderful smell that fills the kitchen.",
@@ -1413,12 +1498,12 @@ let tab='size',dir=-1,tmode='add',nmode='formal',plain='',timer,last='',dfail=fa
 const isSample=v=>!v.trim()||Object.values(S).some(a=>a.includes(v));
 const pickS=()=>last=pick(S[tab==='tadd'&&tmode!=='add'?(tmode==='fix'?'tfix':'tclean'):tab==='tone'?'size':tab==='tools'?'pers':tab].filter(x=>x!==last),Math.random);
 const sv=(k,v)=>{try{localStorage.setItem('tm_'+k,v)}catch(e){}},lv=k=>{try{return localStorage.getItem('tm_'+k)}catch(e){return null}};
-TABS.forEach(([id,n,c])=>{const b=document.createElement('button');b.type='button';b.id='tab-'+id;b.setAttribute('aria-controls','panel-'+id);b.setAttribute('role','tab');b.setAttribute('aria-selected','false');b.textContent=n;b.dataset.id=id;b.style.setProperty('--b',`var(${c})`);b.onclick=()=>setTab(id);$('#tabs').append(b)});
+TABS.forEach(([id,n,c])=>{const b=document.createElement('button');b.type='button';b.id='tab-'+id;b.setAttribute('aria-controls','panel-'+id);b.setAttribute('role','tab');b.setAttribute('aria-selected','false');b.textContent=n;b.dataset.id=id;b.style.setProperty('--tc',`var(${c})`);b.onclick=()=>setTab(id);$('#tabs').append(b)});
 $('#pk').innerHTML=Object.keys(PS).sort((a,b)=>PN[a].localeCompare(PN[b])).map(k=>`<option value="${k}">${PN[k]}</option>`).join('');
 $('#pk').value=pick(Object.keys(PS),Math.random);
-const applyColor=()=>{const c=tab==='tadd'&&tmode!=='add'?(tmode==='fix'?'--green':'--teal'):TABS.find(x=>x[0]===tab)[2];document.documentElement.style.setProperty('--c',`var(${c})`)};
+const applyColor=()=>{const c=tab==='tadd'&&tmode!=='add'?(tmode==='fix'?'--t-fix':'--t-clean'):TABS.find(x=>x[0]===tab)[2];document.documentElement.style.setProperty('--c',`var(${c})`)};
 const SLT=()=>tab==='tadd'&&tmode!=='add'?null:SL[tab];
-function fill(el){const lo=+el.min||0,v=(el.value-lo)/((+el.max-lo)||1)*100;el.style.background=`linear-gradient(90deg,var(--c) ${v}%,var(--ink) ${v}%)`;el.style.border='4px solid var(--line)'}
+function fill(el){const lo=+el.min||0,v=(el.value-lo)/((+el.max-lo)||1)*100;el.style.background=`linear-gradient(90deg,var(--c) ${v}%,var(--ink) ${v}%)`;el.style.border='var(--bw) solid var(--line)'}
 function setTab(id){if(!TABS.some(x=>x[0]===id))id='size';tab=id;document.body.dataset.tab=id;applyColor();
  document.querySelectorAll('.tabs button').forEach(b=>{const on=b.dataset.id===id;b.classList.toggle('on',on);b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1});
  document.querySelectorAll('.ctl').forEach(d=>d.classList.toggle('on',d.dataset.t==id));sv('tab',id);if(isSample($('#in').value))$('#in').value=pickS();run()}
