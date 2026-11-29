@@ -88,7 +88,9 @@ a{color:var(--teal)}
 #aicard.drag{outline:3px dashed var(--yellow);outline-offset:-6px}
 #aiview button{min-width:70px;height:34px;font-size:.8em;padding:0 8px}
 #aiview button:disabled{opacity:.45;cursor:not-allowed}
-#aiview{flex:0 0 auto;flex-wrap:nowrap;gap:6px;margin-right:auto;margin-left:10px}#aiview button{min-width:56px;white-space:nowrap}.hd{flex-wrap:wrap}
+#aiview{flex:0 0 auto;flex-wrap:nowrap;gap:6px;margin-right:auto;margin-left:10px}#aiview button{min-width:52px;white-space:nowrap;padding:0 6px}
+#aiview~span{flex-wrap:nowrap;gap:6px;min-width:0}#aiview~span button{min-width:0;padding:0 7px;white-space:nowrap}
+@media(min-width:521px){.hd{flex-wrap:nowrap}.hd>b{flex:0 0 auto}}
 @media(max-width:520px){.kv{grid-template-columns:1fr}.kv dd{margin-bottom:6px}}
 
 /* ---- AI card tidy-up: vital controls stay on the card, one-time setup lives in the i window ---- */
