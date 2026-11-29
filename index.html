@@ -88,6 +88,7 @@ a{color:var(--teal)}
 #aicard.drag{outline:3px dashed var(--yellow);outline-offset:-6px}
 #aiview button{min-width:70px;height:34px;font-size:.8em;padding:0 8px}
 #aiview button:disabled{opacity:.45;cursor:not-allowed}
+#aiview{flex:0 0 auto;flex-wrap:nowrap;gap:6px;margin-right:auto;margin-left:10px}#aiview button{min-width:56px;white-space:nowrap}.hd{flex-wrap:wrap}
 @media(max-width:520px){.kv{grid-template-columns:1fr}.kv dd{margin-bottom:6px}}
 
 /* ---- AI card tidy-up: vital controls stay on the card, one-time setup lives in the i window ---- */
@@ -291,7 +292,7 @@ try{var meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.set
 /* ===== engine.js ===== */
 //ENGINE
 const hash=s=>{let h=1779033703^s.length;for(let i=0;i<s.length;i++){h=Math.imul(h^s.charCodeAt(i),3432918353);h=h<<13|h>>>19}return h>>>0};
-const mk=seed=>{let a=hash(seed+'');return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}};
+const mk=seed=>{let a=hash(seed+'');const f=()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};f.seed=seed+'';return f};
 const shuf=(a,r)=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const pick=(a,r)=>a[Math.floor(r()*a.length)];
 const mc=(r,o)=>!r?r:(o.length>1&&o===o.toUpperCase())?r.toUpperCase():(o[0]!==o[0].toLowerCase()?r[0].toUpperCase()+r.slice(1):r);
@@ -330,53 +331,6 @@ const FILL=/\b(?:very|really|just|quite|actually|basically|literally|totally|def
 const OPEN=["It should be noted that ","As a matter of fact, ","Generally speaking, ","In this regard, ","Needless to say, ","It is worth mentioning that ","For all intents and purposes, ","To put it another way, "];
 const TAIL=["as it were","to a certain extent","in this particular case","so to speak","for the most part","all things considered"];
 const STOP=new Set('the a an and or but of to in on at for with from by is are was were be been it this that these those i you he she we they my your his her our their as if so not no do does did have has had will would can could'.split(' '));
-
-function dropS(t,target){
- const ab=t.replace(/\b(?:Mr|Mrs|Ms|Dr|St|vs|etc|e\.g|i\.e)\./gi,m=>m.slice(0,-1)+'\uE002');
- const lines=ab.split('\n').map(l=>l.match(/[^.!?]+[.!?]*\s*/g)||[]);
- const all=[];lines.forEach((l,li)=>l.forEach((s,si)=>all.push({li,si,s})));
- if(all.length<2)return t;
- const f={};all.forEach(x=>{x.w=(x.s.toLowerCase().match(/[a-z']+/g)||[]).filter(w=>!STOP.has(w));x.w.forEach(w=>f[w]=(f[w]||0)+1)});
- all.forEach((x,i)=>x.sc=x.w.reduce((a,w)=>a+f[w],0)/(Math.sqrt(x.w.length)+1)+(i==0?1e3:0));
- const L0=t.length,tot=()=>lines.map(l=>l.join('').trim()).filter(Boolean).join('\n').length;
- const order=[...all].sort((a,b)=>a.sc-b.sc);let alive=all.length;
- for(const x of order){if(tot()<=target||alive<=1)break;const s0=lines[x.li][x.si];lines[x.li][x.si]='';if(tot()<target-.12*L0){lines[x.li][x.si]=s0;continue}alive--}
- return lines.map(l=>l.join('').trim()).filter(Boolean).join('\n').replace(/\uE002/g,'.');
-}
-function runPasses(t,passes,target,grow,r){
- USED=[];
- for(const p of passes){
-  if(grow?t.length>=target:t.length<=target)break;
-  if(p.sp){const b4=t.length;t=p.sp(t,target);if(t.length<b4&&p.n)USED.push(p.n);continue}
-  let len=t.length;
-  const ms=[...t.matchAll(p.re)].map(m=>({m,rep:p.f(m,t)})).filter(x=>x.rep!=null&&x.rep!==x.m[0]);
-  shuf(ms,r);const ch=[];
-  for(const x of ms){if(grow?len>=target:len<=target)break;len+=x.rep.length-x.m[0].length;ch.push(x)}
-  ch.sort((a,b)=>a.m.index-b.m.index);if(ch.length&&p.n)USED.push(p.n);
-  let o='',i=0,cap=false;const up=s=>cap&&s?(cap=false,s[0].toUpperCase()+s.slice(1)):s;
-  for(const x of ch){o+=up(t.slice(i,x.m.index));o+=up(x.rep);if(p.cap&&x.rep===''&&/[A-Z]/.test(x.m[0][0]))cap=true;i=x.m.index+x.m[0].length}
-  t=o+up(t.slice(i));
- }
- return t;
-}
-function size(t,z,r,q){
- if(!z||!t)return{segs:[[t,0]],ach:0};
- const M=mask(t,q),x0=M.t,target=Math.round(x0.length*(1+z/100));let x;
- const T=(p,rv)=>{const b=tbl(rv?rev(p):p);return{re:b.re,f:b.f}};
- if(z<0){
-  const sy=tbl(rev(SY.filter(p=>p[1].length>p[0].length))),N=(n,o)=>({...o,n});
-  x=runPasses(x0,[N('filler',{re:FILL,f:()=>'',cap:1}),N('contractions',T(CT)),N('wordy phrases',T(PH)),N('plain words',sy),N('parentheses',{re:/ ?\([^()\n]*\)/g,f:()=>''}),N('acronyms',T(PL)),N('articles',{re:/\b(?:the|an|a)\s+/gi,f:()=>'',cap:1}),N('abbreviations',T(WL)),N('shortcuts',T(ABB)),N('sentences',{sp:dropS}),N('textese',T(WM)),N('punctuation',{re:/([!?])[!?]+/g,f:m=>m[1]}),N('commas',{re:/,(?=\s|$)/g,f:()=>''}),N('periods',{re:/\.(?=\s|$)/g,f:()=>''}),N('apostrophes',{re:/([A-Za-z])['\u2019]([A-Za-z])/g,f:m=>m[1]+m[2]}),N('single letters',T(WX)),
-   N('vowels',{re:/\b[a-z]{5,}\b/g,f:m=>PRO.has(m[0])?null:m[0][0]+m[0].slice(1,-1).replace(/[aeiou]/g,'')+m[0].slice(-1)})],target,false,r);
- }else{
-  const sy=tbl(SY.map(([a,b])=>[a,b])),dbl=tbl(DB);
-  x=runPasses(x0,[{re:/\b\w+n't\b|\b(?:it|that|there|what)'s\b|\b(?:I|you|they|we)'(?:m|re|ve|ll)\b/gi,f:m=>GROW_C(m[0])},sy,T(PHG,true),dbl,
-   {re:/(^|[.!?]\s+)([A-Z]\w*)/g,f:(m,s)=>{if(/\b(?:Mr|Mrs|Ms|Dr|St|vs|etc)\.?$/.test(s.slice(0,m.index+m[1].length).trimEnd().replace(/\.$/,'')+(/\.\s*$/.test(s.slice(0,m.index+m[1].length))?'.':'')))return null;const w=m[2];const L=lowFW(w);return m[1]+pick(OPEN,r)+L}},
-   {re:/(\w)([.!?])(?=\s|$)/g,f:(m,s)=>/\b(?:Mr|Mrs|Ms|Dr|St|vs|etc)$/.test(s.slice(0,m.index+1))?null:m[1]+', '+pick(TAIL,r)+m[2]},
-   {re:/(\w)([.!?])(?=\s|$)/g,f:(m,s)=>/\b(?:Mr|Mrs|Ms|Dr|St|vs|etc)$/.test(s.slice(0,m.index+1))?null:m[1]+', and this is worth emphasizing'+m[2]}],target,true,r);
- }
- x=x.replace(/ {2,}/g,' ');const out=M.un(x);
- return{segs:[[out,0]],ach:Math.round((out.length/t.length-1)*100),used:USED.slice()};
-}
 
 /* ---- typos ---- */
 const TOK=/\uE000+[\uE100-\uF8FF]+\uE001|\p{L}+(?:['’]\p{L}+)*|\s+|[\s\S]/gu;
@@ -1225,162 +1179,792 @@ Object.assign(PN,{sage:'Backwards sage',lisper:'Lisper',spooner:'Spoonerist',mal
 Object.assign(PD,{sage:'a wise old sage who speaks in inverted sentences, putting the object first (Patience, you must learn)',lisper:'someone with a lisp who turns s and z into th',spooner:'a speaker who swaps the first sounds of neighboring words (spoonerisms)',malaprop:'a confident speaker who keeps using the wrong but similar-sounding word or phrase',telegram:'a telegram: all caps, no articles or small words, every sentence ends with STOP',headline:'a newspaper headline: terse, present tense, no articles, dramatic',minimal:'a minimalist who cuts every unnecessary adjective, adverb and filler word',blunt:'a brutally blunt person with no politeness, no hedging and no filler',sleepy:'a sleepy person yawning, trailing off and wanting five more minutes',caffeine:'someone over-caffeinated, talking fast in run-on sentences',echo:'a voice in a cave: the last word of every sentence echoes back',pauser:'a speaker who makes long dramatic pauses... between... words',hedger:'someone who hedges everything with maybe, sort of and I could be wrong',pedant:'a pedantic know-it-all who says well, actually and corrects small details',passive:'a passive-aggressive coworker: sweet words with a sting underneath',cat:'a cat who is bored, superior and expects tribute',gamer:'an online gamer using gaming slang like GG, noob and lag',hipster:'a hipster who liked everything before it was cool, in lower case',startup:'a startup founder full of buzzwords like disrupt, pivot and 10x',dad:'a dad with dad jokes who calls everyone champ or kiddo',wine:'a wine snob describing everything like a tasting note',tour:'a tour guide pointing things out to a group',captain:'a starship captain dictating a log entry',crier:'a medieval town crier proclaiming news',diva:'a theater diva who makes everything dramatic, darling',villain:'a cartoon supervillain gloating about the master plan',scientist:'a mad scientist excited about experiments',hangry:'someone so hungry they are angry at everything',deduce:'a Victorian detective who deduces everything and finds it elementary',auction:'a fast-talking auctioneer calling out bids',fortune:'a fortune teller reading omens in the stars',philosopher:'a philosopher who turns everything into a deep question'});
 </script>
 <script>
-/* ===== tools.js ===== */
-/* ---- tone, cleanup, tools, readability, diff ---- */
-const CF=[["hello","hey"],["yes","yeah"],["children","kids"],["very","super"],["father","dad"],["mother","mom"],["friend","buddy"],["terrible","awful"],["excellent","awesome"],["incorrect","wrong"]];
-const capw=s=>s?s[0].toUpperCase()+s.slice(1):s;
-function tone(t,p,mode,r,q){
- if(TX[mode])return toneX(t,p,mode,r,q);
- const M=mask(t,q);let x=M.t;p/=100;
- const A=mode==='formal'?[{re:/\b\w+n't\b|\b(?:it|that|there|what)'s\b|\b(?:I|you|they|we)'(?:m|re|ve|ll)\b/gi,f:m=>GROW_C(m[0])},tbl(rev(PL)),tbl(rev(WL)),tbl(CF.map(([a,b])=>[b,a])),tbl(SY.filter(p=>!['help','because','end','show','make','use','get','need'].includes(p[0]))),{re:/!+/g,f:()=>'.'}]
-  :mode==='casual'?[tbl(CT),tbl(CF),tbl(PL),tbl(WL),tbl(rev(SY)),tbl(WM)]
-  :[tbl(rev(SY)),tbl(PH),{re:/ ?\([^()\n]*\)/g,f:()=>''},{re:/,\s+(?:and|but|so)\s+/gi,f:m=>'. '+capw(m[0].replace(/^,\s+/,''))}];
- A.forEach((P,i)=>{const pr=Math.min(1,Math.max(0,(p*1.25-i*.14)/.3));if(pr<=0)return;x=x.replace(P.re,m=>r()<pr?(P.f([m])??m):m)});
- x=x.replace(/\b(a|an) (\w+)/gi,(m,a,w)=>{const n=(/^[aeiou]/i.test(w)&&!/^(uni|use|eu|one)/i.test(w))||/^(hour|honest|heir|honor)/i.test(w)?'an':'a';return a.toLowerCase()===n?m:mc(n,a)+' '+w});
- return{segs:[[M.un(x.replace(/ {2,}/g,' ')),0]]}}
-/* ---- more tones: one table per tone, run by toneX() ----
-   Each tone is {name, note, ai (prompt text), L: layers, pre, post, end?, cap?, fin?}.
-   L = phrase / regex rewrites; the first layers fire at low Amount, later ones need a higher Amount.
-   pre = openers, post = closers (a leading ~ means "replace the sentence's period"), both spread
-   evenly over the sentences from a shuffled bag, like the personalities. Add a tone: copy an entry, add it to TN. */
+/* ===== register ladders =====
+   One line per idea, four rungs: casual | plain | formal | elevated.   ~ = no word on that rung, _ = space,
+   a/b/c/d = explicit word forms (base/3rd person/past/-ing for verbs, singular/plural for nouns).
+   Verbs and nouns written as a bare base word are inflected by the generator.
+   A trailing @guard says when the swap is safe:  @d next word is a determiner (the, a, my ...)   @t next word is "to"
+   @c a clause follows (that, I, we ...)   @o next word is an object pronoun   @p a punctuation mark follows
+   @pl next word is plural   @!pl next word is not plural   @=a,b next word is one of   @!=a,b next word is none of
+   ^=a,b previous word is one of   ^!=a,b previous word is none of.
+   Used three ways: Tone moves words up or down the rungs, Shrink picks the shortest rung, Enlarge the longest. */
+const LADSRC=`
+v:~|get/gets/got/getting|obtain|acquire @d
+v:~|buy/buys/bought/buying|purchase|acquire @d
+v:~|ask|inquire|enquire @=about,if,whether
+v:~|help|assist|aid @o
+v:~|show/shows/showed/showing|demonstrate|illustrate @d
+v:kick_off/kicks_off/kicked_off/kicking_off|start|begin/begins/began/beginning|commence @=the,a,an,this,that,these,those,my,our,your,their,to
+v:wrap_up/wraps_up/wrapped_up/wrapping_up|finish|complete|conclude @d
+v:~|need|require|necessitate @d
+v:~|try/tries/tried/trying|attempt|endeavor @t
+v:reckon|think/thinks/thought/thinking|believe|consider @c
+v:~|tell/tells/told/telling|inform|notify @o
+v:~|give/gives/gave/giving|provide|furnish @=the,more,some,any,details,information,support,help,advice,feedback
+v:~|keep/keeps/kept/keeping|retain|maintain @d
+v:~|use|utilize|employ @!=to
+v:~|pick|choose/chooses/chose/choosing|select|designate @d
+v:~|stop/stops/stopped/stopping|cease/ceases/ceased/ceasing|discontinue @=the,this,that,these,those,my,our,your,their
+v:~|fix/fixes/fixed/fixing|repair|rectify @d
+v:~|check|verify|ascertain @d
+v:~|find/finds/found/finding|locate|ascertain @d
+v:~|say/says/said/saying|state|declare @=that
+v:~|send/sends/sent/sending|forward|dispatch @d
+v:~|change|modify|alter @d
+v:~|buy/buys/bought/buying|purchase|procure @d
+v:~|build/builds/built/building|construct|~ @d
+v:~|end|conclude|terminate @d
+v:~|begin/begins/began/beginning|commence|initiate @d
+v:~|choose/chooses/chose/choosing|select|elect @d
+v:~|seem|appear|appear @t
+v:~|look_at/looks_at/looked_at/looking_at|examine|scrutinize
+v:~|find_out/finds_out/found_out/finding_out|determine|ascertain
+v:~|figure_out/figures_out/figured_out/figuring_out|determine|ascertain
+v:~|go_over/goes_over/went_over/going_over|review|scrutinize
+v:~|think_about/thinks_about/thought_about/thinking_about|consider|contemplate
+v:~|talk_about/talks_about/talked_about/talking_about|discuss|address
+v:~|set_up/sets_up/set_up/setting_up|establish|arrange
+v:~|put_off/puts_off/put_off/putting_off|postpone|defer
+v:~|point_out/points_out/pointed_out/pointing_out|indicate|highlight
+v:~|carry_out/carries_out/carried_out/carrying_out|perform|execute
+v:~|get_rid_of/gets_rid_of/got_rid_of/getting_rid_of|eliminate|eradicate
+v:~|make_sure/makes_sure/made_sure/making_sure|ensure|guarantee
+v:~|come_up_with/comes_up_with/came_up_with/coming_up_with|devise|formulate
+v:~|deal_with/deals_with/dealt_with/dealing_with|address|resolve
+v:~|look_into/looks_into/looked_into/looking_into|investigate|scrutinize
+v:~|turn_down/turns_down/turned_down/turning_down|decline|reject
+v:~|find_a_way/finds_a_way/found_a_way/finding_a_way|manage|contrive
+v:~|work_out/works_out/worked_out/working_out|resolve|determine
+v:~|back_up/backs_up/backed_up/backing_up|support|corroborate
+v:~|bring_up/brings_up/brought_up/bringing_up|mention|raise
+v:~|sort_out/sorts_out/sorted_out/sorting_out|resolve|rectify
+v:~|get_better/gets_better/got_better/getting_better|improve|flourish
+n:kid/kids|child/children|child/children|offspring/offspring
+n:mom/moms|mother/mothers|mother/mothers|mother/mothers
+n:dad/dads|father/fathers|father/fathers|father/fathers
+n:buddy/buddies|friend/friends|friend/friends|companion/companions
+n:~|boss/bosses|manager/managers|supervisor/supervisors
+n:~|house/houses|residence/residences|dwelling/dwellings
+n:~|car/cars|vehicle/vehicles|automobile/automobiles
+n:grub/grub|food/food|food/food|sustenance/sustenance
+n:cash/cash|money/money|funds/funds|funds/funds
+n:stuff/stuff|thing/things|item/items|article/articles
+n:pic/pics|photo/photos|photograph/photographs|photograph/photographs
+n:ad/ads|ad/ads|advertisement/advertisements|advertisement/advertisements
+n:info/info|information/information|information/information|information/information
+n:~|problem|issue|difficulty
+n:~|idea|concept|notion
+n:~|goal|objective|aim
+n:~|mistake|error|oversight
+n:~|trouble/troubles|difficulty/difficulties|hardship/hardships
+n:~|trip|journey|excursion
+n:~|rule|regulation|statute
+n:~|fight|dispute|altercation
+n:~|answer|response|reply
+n:~|chance|opportunity|prospect
+n:~|job/jobs|position/positions|occupation/occupations
+n:~|test|examination|assessment
+n:~|rest/rests|respite/respites|repose/reposes
+n:~|boss/bosses|supervisor/supervisors|superior/superiors
+n:~|worry/worries|concern/concerns|apprehension/apprehensions
+n:~|fear/fears|dread/dreads|trepidation/trepidations
+n:~|talk/talks|discussion/discussions|dialogue/dialogues
+n:~|plan/plans|strategy/strategies|blueprint/blueprints
+n:~|help/help|assistance/assistance|assistance/assistance
+n:~|end/ends|conclusion/conclusions|termination/terminations
+n:~|need/needs|requirement/requirements|necessity/necessities
+n:~|deal/deals|agreement/agreements|accord/accords
+n:~|price/prices|cost/costs|expense/expenses
+n:~|reason/reasons|rationale/rationales|justification/justifications
+n:~|place/places|location/locations|venue/venues
+n:~|home/homes|residence/residences|abode/abodes
+n:~|doctor/doctors|physician/physicians|practitioner/practitioners
+n:~|shop/shops|store/stores|establishment/establishments
+n:~|kids_room/kids_rooms|children's_room/children's_rooms|nursery/nurseries
+a:huge|big|large|substantial
+a:tiny|small|small|modest
+a:awesome|great|excellent|superb
+a:lousy|bad|poor|dreadful
+a:wiped|tired|fatigued|exhausted
+a:~|easy|simple|straightforward
+a:tough|difficult|difficult|arduous
+a:~|quick|rapid|swift
+a:massive|huge|enormous|immense
+a:awesome|amazing|remarkable|extraordinary
+a:awful|terrible|dreadful|appalling
+a:~|important|significant|crucial
+a:~|nice|pleasant|agreeable
+a:weird|strange|unusual|peculiar
+a:~|smart|intelligent|astute
+a:dumb|stupid|foolish|unwise
+a:dull|boring|tedious|monotonous
+a:stoked|happy|pleased|delighted
+a:bummed|sad|unhappy|sorrowful
+a:mad|angry|displeased|indignant
+a:freaked_out|scared|afraid|apprehensive
+a:~|full|complete|comprehensive @=list,report,review,picture,story,details,explanation
+a:~|fake|false|counterfeit
+a:~|rich|wealthy|affluent
+a:~|poor|impoverished|destitute
+a:~|old|aged|ancient ^=very,really,so,too
+a:~|clean|spotless|immaculate
+a:~|dirty|filthy|unclean
+a:~|wrong|incorrect|erroneous
+a:~|right|correct|accurate ^=is,are,was,were,be,been,exactly,absolutely,totally
+a:~|sure|certain|positive
+a:~|hot|warm|scalding ^!=the,a,an
+a:~|loud|noisy|deafening
+a:~|calm|tranquil|serene
+a:~|famous|renowned|celebrated
+a:~|strong|powerful|formidable
+a:~|angry|furious|incensed
+a:~|careful|cautious|meticulous
+a:~|serious|grave|severe
+a:~|clear|evident|apparent
+a:~|different|distinct|dissimilar
+a:~|main|primary|principal
+a:~|whole|entire|complete
+a:~|last|final|ultimate
+a:~|first|initial|~ ^=the,our,my,your,their
+a:~|ready|prepared|poised
+a:~|free|complimentary|gratis
+a:~|cheap|inexpensive|economical
+a:~|expensive|costly|exorbitant
+a:~|wonderful|marvelous|splendid
+a:~|beautiful|lovely|exquisite
+a:~|ugly|unsightly|hideous
+a:~|silly|frivolous|absurd
+a:~|odd|unusual|peculiar
+a:~|normal|ordinary|customary
+a:~|special|exceptional|remarkable
+a:~|useful|beneficial|advantageous
+a:~|worried|concerned|apprehensive
+a:~|nervous|anxious|uneasy
+a:~|upset|distressed|dismayed
+a:~|sorry|regretful|remorseful
+a:~|glad|pleased|gratified
+a:~|proud|honored|gratified
+r:~|maybe|perhaps|possibly
+r:ok|okay|acceptable|satisfactory
+r:okay|okay|acceptable|satisfactory
+r:super|very|highly|exceedingly @!=much,well,few,little,many
+r:pretty_much|almost|nearly|virtually
+r:~|soon|shortly|presently
+r:~|often|frequently|regularly
+r:~|sometimes|occasionally|periodically
+r:~|usually|typically|generally
+r:~|mostly|primarily|predominantly
+r:fast|quickly|rapidly|swiftly
+r:~|really|truly|genuinely
+r:asap|right_away|immediately|without_delay
+r:anyhow|anyway|nevertheless|nonetheless
+r:~|a_bit|slightly|somewhat @!=of
+r:~|a_little|slightly|somewhat @!=of,bit
+r:~|completely|entirely|wholly
+r:~|totally|entirely|wholly
+r:~|mainly|chiefly|principally
+r:~|nearly|virtually|practically
+r:~|quite_a_bit|considerably|substantially
+r:~|also|additionally|furthermore @p
+r:~|too|also|additionally @p
+r:~|since_then|subsequently|thereafter
+r:~|at_first|initially|originally
+r:~|in_the_end|ultimately|eventually
+r:~|for_sure|certainly|undoubtedly
+r:~|by_the_way|incidentally|in_passing
+r:~|so_far|thus_far|heretofore
+r:~|again_and_again|repeatedly|persistently
+r:~|all_the_time|constantly|perpetually
+r:~|at_the_same_time|simultaneously|concurrently
+r:~|more_and_more|increasingly|progressively
+r:~|on_purpose|deliberately|intentionally
+r:~|by_mistake|inadvertently|accidentally
+r:~|as_well|also|additionally
+r:~|a_lot_of|many|numerous @pl
+r:~|a_lot_of|a_great_deal_of|a_considerable_amount_of @!pl
+r:~|lots_of|many|numerous @pl
+r:~|lots_of|a_great_deal_of|a_considerable_amount_of @!pl
+r:~|tons_of|many|countless @pl
+r:~|tons_of|a_great_deal_of|an_abundance_of @!pl
+r:~|a_few|several|a_handful_of
+r:~|most_of|the_majority_of|the_bulk_of
+r:~|enough|sufficient|adequate_amounts_of @=time,money,food,water,space,room
+r:bye|goodbye|farewell|adieu
+r:yep|yes|certainly|indeed @p
+r:yeah|yes|certainly|indeed @p
+r:yup|yes|certainly|indeed @p
+r:nope|no|certainly_not|by_no_means @p
+r:hey|hello|greetings|salutations
+r:hi|hello|greetings|salutations
+r:thx|thanks|thank_you|thank_you
+r:thanks|thanks|thank_you|many_thanks @p
+r:~|right_now|currently|at_present @p
+r:~|right_now|at_the_moment|at_present @=,
+`;
+const LAD_D=new Set('the a an this that these those my our your his her their its some any all more each every both no another'.split(' '));
+const LAD_O=new Set('me you him her us them it'.split(' '));
+const LAD_C=new Set('that i you we they he she it there the this these those my our your his her their'.split(' '));
+const LAD_PL_IRR=new Set('people men women children feet teeth mice geese data criteria media'.split(' '));
+const ladPlural=w=>w&&(LAD_PL_IRR.has(w)||(/[^s]s$/.test(w)&&!/(?:us|is|ss|ous)$/.test(w)));
+const ladGuard=g=>{
+ const m=/^([@^])(!?)(?:=(.*)|([a-z]+))$/.exec(g);if(!m)return null;
+ const side=m[1],neg=!!m[2],list=m[3]!=null?new Set(m[3].split(',').map(s=>s.replace(/_/g,' '))):null,k=m[4];
+ const test=w=>{
+  if(list)return list.has(w);
+  switch(k){case'd':return LAD_D.has(w)||/^\d/.test(w);case't':return w==='to';case'c':return LAD_C.has(w);case'o':return LAD_O.has(w);case'pl':return ladPlural(w);case'p':return w==='';default:return true}};
+ return side==='@'?{n:w=>neg?!test(w):test(w)}:{p:w=>neg?!test(w):test(w)};
+};
+const LADS=[],LMAP=new Map(),LPH=[];
+(()=>{
+ const forms=(k,s)=>{
+  if(s==='~')return null;
+  s=s.replace(/_/g,' ');
+  if(s.includes('/'))return s.split('/');
+  if(k==='v')return IV(s);
+  if(k==='n')return IN(s);
+  return[s]};
+ LADSRC.trim().split('\n').forEach(line=>{
+  const gs=line.split(/\s+@|\s+\^/),parts=[];
+  const m=/^([vnar]):(\S+?)(?:\s+([@^]\S+))?(?:\s+([@^]\S+))?$/.exec(line.trim());if(!m)return;
+  const k=m[1],lv=m[2].split('|').map(s=>forms(k,s));
+  if(lv.length!==4)return;
+  const L={k,lv,n:null,p:null};
+  [m[3],m[4]].forEach(g=>{if(!g)return;const o=ladGuard(g);if(o){if(o.n)L.n=o.n;if(o.p)L.p=o.p}});
+  LADS.push(L);
+  lv.forEach((f,lvl)=>{if(!f)return;f.forEach((w,fi)=>{
+   const key=w.toLowerCase();
+   if(key.includes(' '))LPH.push({key,L,lvl,fi});
+   else if(!LMAP.has(key))LMAP.set(key,{L,lvl,fi});
+  })});
+ });
+ LPH.sort((a,b)=>b.key.length-a.key.length);
+})();
+const LPH_RE=new RegExp('\\b(?:'+LPH.map(e=>e.key.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/ /g,'\\s+')).filter((v,i,a)=>a.indexOf(v)===i).join('|')+')\\b(?![\\w\'\u2019])','gi');
+const LPH_MAP=new Map();LPH.forEach(e=>{if(!LPH_MAP.has(e.key))LPH_MAP.set(e.key,e)});
+const LAD_WORD=/\p{L}+(?:['\u2019]\p{L}+)*/gu;
+/* every ladder hit in x: {s,e,w,L,lvl,fi} with the guards already checked */
+function ladHits(x){
+ const out=[],words=[];let m;
+ LAD_WORD.lastIndex=0;
+ while((m=LAD_WORD.exec(x)))words.push({s:m.index,e:m.index+m[0].length,w:m[0],lw:m[0].toLowerCase().replace(/\u2019/g,"'")});
+ const atStart=i=>{const pre=x.slice(Math.max(0,words[i].s-6),words[i].s);return/(^|[.!?:]["'\u201C\u2018(]?\s+|\n\s*)$/.test(pre)||words[i].s===0};
+ const nameLike=i=>/^\p{Lu}/u.test(words[i].w)&&!atStart(i)&&!/^I$/.test(words[i].w);
+ const nextTok=(i,e)=>{const j=x.slice(e,e+3);if(/^\s*[,.!?;:)\]"\u201D]/.test(j)||e>=x.length)return'';const nx=words[i+1];return nx&&/^\s+$/.test(x.slice(e,nx.s))?nx.lw:'#'};
+ const hit=(i,e,ent,span)=>{
+  if(nameLike(i)&&!ent.L.k==='r')return;
+  const prev=i>0&&/^[ \t]+$/.test(x.slice(words[i-1].e,words[i].s))?words[i-1].lw:'';
+  const nx=nextTok(i+span-1,e);
+  if(ent.L.n&&!ent.L.n(nx))return;
+  if(ent.L.p&&!ent.L.p(prev))return;
+  if(ent.L.k==='v'&&LAD_D.has(prev))return;
+  out.push({s:words[i].s,e,w:x.slice(words[i].s,e),L:ent.L,lvl:ent.lvl,fi:ent.fi,i});
+ };
+ /* multi word keys first, then single words */
+ const taken=new Set();
+ LPH_RE.lastIndex=0;
+ const phs=[];while((m=LPH_RE.exec(x)))phs.push({s:m.index,e:m.index+m[0].length,t:m[0]});
+ phs.forEach(p=>{
+  const ent=LPH_MAP.get(p.t.toLowerCase().replace(/\s+/g,' '));if(!ent)return;
+  const i=words.findIndex(w=>w.s===p.s);if(i<0)return;
+  const span=p.t.split(/\s+/).length;
+  for(let j=0;j<span;j++)taken.add(i+j);
+  hit(i,p.e,ent,span)});
+ words.forEach((w,i)=>{if(taken.has(i))return;const ent=LMAP.get(w.lw);if(ent)hit(i,w.e,ent,1)});
+ return out.sort((a,b)=>a.s-b.s);
+}
+/* ---- tones, part 1: register and manner ---- */
 let TXR=Math.random;
 const TB=pairs=>{const t=tbl(pairs);return{re:t.re,f:(m,...a)=>{let v=t.f([m]);if(v&&/^I\b/.test(m)&&!/^I\b/.test(v)){const off=a[a.length-2],s=a[a.length-1],st=/(^|[.!?:]\s+|\n\s*)$/.test(s.slice(0,off));v=(st?v[0].toUpperCase():v[0].toLowerCase())+v.slice(1)}return v}}};
 const LOWX=new Set('thank thanks please sorry hello hi hey yes no okay ok well oh wow so now just'.split(' '));
-const lowS=S=>{const w=(S.match(/^\p{L}+/u)||[''])[0].toLowerCase();return lowFW(S)!==S||LOWX.has(w)?S[0].toLowerCase()+S.slice(1):S};
 const GREET=/^(?:hey|hi|hello|dear|yo|greetings|good (?:morning|afternoon|evening))\b/i;
 const TRX=(re,f)=>({re,f});
 const CONTR=TRX(/\b\w+n't\b|\b(?:it|that|there|what)'s\b|\b(?:I|you|they|we)'(?:m|re|ve|ll)\b/gi,m=>GROW_C(m));
 const IMPV='send|give|tell|show|let|call|take|bring|check|fix|make|come|go|wait|look|read|open|close|stop|help|get|find|pay|move|clean|write|ask|try|keep|turn|fill|reply|answer|sign|review|update|forward|share|confirm|remind';
 const HEDGE=/\b(?:I think that|I think|I believe that|I believe|I feel like|I guess|I suppose|it seems like|it seems that|it appears that|in my opinion|maybe|perhaps|possibly|sort of|kind of|somewhat|hopefully|I'm not sure,? but|I could be wrong,? but)\b,?\s*/gi;
-const TX={
- polite:{name:'Polite',note:'Turns demands into requests (please, could you, I would appreciate), softens rude words and adds courteous openers and thank-yous.',
-  ai:'more polite and courteous, turning demands into polite requests',
-  L:[TB([["shut up","please be quiet"],["hurry up","when you have a moment"],["get lost","please give me some space"],["go away","please give me some space"],["no way","I'm afraid not"],["I want to","I would like to"],["I want","I would like"],["I need to","I should"],["I need","I would appreciate"],["you must","you might want to"],["you have to","it would be kind of you to"],["you need to","it would help if you could"],["you should","you may wish to"],["tell me","kindly tell me"],["let me know","please let me know"],["call me","please call me"],["send me","please send me"],["give me","please give me"],["show me","please show me"],["help me","please help me"]]),
-   TB([["stupid","unwise"],["dumb","unwise"],["idiot","person who made an honest mistake"],["hate","dislike"],["terrible","unfortunate"],["awful","unfortunate"],["horrible","unfortunate"],["bad","less than ideal"],["useless","not very helpful"],["annoying","a little inconvenient"],["ugly","not to my taste"],["sucks","is unfortunate"],["wrong","mistaken"],["damn","oh dear"]]),
-   TRX(/\b(can|will) (you|I)\b(?! please)/gi,(m,a,b)=>mc(a.toLowerCase()==='can'?(b==='I'?'may':'could'):'would',a)+' '+b+(b==='I'?'':' please')),
-   TRX(new RegExp('(^|[.!?]\\s+|\\n[ \\t]*)('+IMPV+')(?![\\w\'\u2019])','gi'),(m,a,v)=>a+'Please '+v.toLowerCase()),
-   TB([["thanks","thank you so much"],["thx","thank you"],["yeah","yes, certainly"],["yep","yes, of course"],["nope","I'm afraid not"],["hey","hello"],["hi","hello"],["sorry","my apologies"],["bye","goodbye, and thank you"]])],
-  pre:['Excuse me, ',"If you don't mind, ",'If I may, ','Kindly note: ','Pardon me, ','With all due respect, '],
-  post:[' Thank you.',' Many thanks.',' I appreciate your time.',' Thank you for your patience.',' I would be grateful.',' Thank you kindly.']},
- blunt:{name:'Blunt',note:'Cuts softeners, hedges and filler, turns polite requests into direct ones and drops the cushioning. Short and to the point.',cap:1,
-  ai:'blunt and direct, with no hedging or softening',
-  L:[TB([["I was wondering if you could","can you"],["it would be great if you could","you should"],["it would be nice if you could","you should"],["it would be helpful if you could","you should"],["could you please","can you"],["could you","can you"],["would you","will you"],["I would like to","I want to"],["I would like","I want"],["I would appreciate","I need"],["you might want to","you should"],["you may wish to","you should"],["I would suggest","do"],["if you don't mind","now"],["if it's not too much trouble","now"],["when you have a moment","now"],["when you get a chance","soon"],["at your earliest convenience","soon"],["thank you for your patience",""],["thanks in advance",""]]),
-   TRX(HEDGE,()=>''),
-   TRX(/\b(?:probably|apparently|presumably)\b,?\s*/gi,()=>''),
-   TRX(/\b(?:I'm sorry,? but|I'm afraid|unfortunately|sadly|kindly|please)\b,?\s*/gi,()=>''),
-   TRX(FILL,()=>''),
-   TRX(/!+/g,()=>'.')],
-  pre:['Look, ','Bottom line: ',"Let's be clear: ",'Frankly, ','Straight up: '],
-  post:[" That's it."," Period."," Simple."," End of story."," Plain and simple."]},
- friendly:{name:'Friendly',note:'Warm and chatty: friendlier words, contractions, more exclamation marks, and cheerful openers and sign-offs.',
-  ai:'warmer and friendlier, like a kind friend',
-  L:[TB([["hello","hi there"],["hi","hey there"],["thanks","thanks so much"],["thank you","thank you so much"],["good","great"],["nice","lovely"],["great","wonderful"],["happy","delighted"],["problem","little hiccup"],["issue","little hiccup"],["mistake","small slip-up"],["error","small slip-up"],["friend","good friend"],["yes","yes, definitely"]]),
-   TB(CT),
-   TRX(/(\p{L}{2,}['’)]*)\.(?=\s|$)/gu,(m,a)=>/^(?:etc|vs|eg|ie|dr|mr|mrs|ms)$/i.test(a)?m:a+'!'),
-   TB([["very","really"],["really","truly"],["a lot","loads"],["glad","so glad"]])],
-  pre:['Hey there, ','Good news: ',"Just so you know, ",'Honestly, ','You know what? ','Hi! '],
-  post:[" Hope that helps!"," Hope you're doing well!"," Take care!"," Happy to help!"," Talk soon!"," You've got this!"]},
- business:{name:'Business',note:'Corporate speak: leverage, align, circle back, going forward. Expands contractions and adds email-style openers and sign-offs.',
-  ai:'like polished corporate business communication',
-  L:[CONTR,
-   TB([["let me know","please advise"],["get back to","circle back with"],["talk to","touch base with"],["look at","review"],["figure out","determine"],["go over","walk through"],["in the future","going forward"],["from now on","going forward"],["a lot of","a significant number of"],["take care of","take ownership of"],["help out","provide support"],["make sure","ensure"],["as soon as possible","at your earliest convenience"],["I think we should","I recommend we"],["we should","we recommend that we"]]),
-   TB([["use","leverage"],["talk about","align on"],["meeting","sync"],["meet","connect"],["help","support"],["start","kick off"],["begin","kick off"],["problem","challenge"],["problems","challenges"],["idea","initiative"],["ideas","initiatives"],["goal","objective"],["goals","objectives"],["soon","in the near term"],["think","believe"],["check","validate"],["fix","remediate"],["finish","finalize"],["improve","optimize"],["buy","procure"],["boss","leadership"],["people","resources"],["deadline","timeline"],["important","mission-critical"]]),
-   TRX(/(^|[.!?]\s+|\n[ \t]*)(?:(Also),|(But),?)\s/g,(m,a,b)=>a+(b?'Additionally, ':'However, '))],
+const BANG=TRX(/(\p{L}{2,}['\u2019)]*)\.(?=\s|$)/gu,(m,a)=>/^(?:etc|vs|eg|ie|dr|mr|mrs|ms)$/i.test(a)?m:a+'!');
+const SOFTEN_BANG=TRX(/!+/g,()=>'.');
+const SENT_START='(^|[.!?]\\s+|\\n[ \\t]*)';
+const sstart=(w,f)=>TRX(new RegExp(SENT_START+'(?:'+w+')\\b,?\\s','g'),(m,a,...r)=>a+f(m.slice(a.length),...r));
+const CF=[["hello","hey"],["yes","yeah"],["children","kids"],["very","super"],["father","dad"],["mother","mom"],["friend","buddy"],["terrible","awful"],["excellent","awesome"],["incorrect","wrong"]];
+const capw=s=>s?s[0].toUpperCase()+s.slice(1):s;
+const stretch=(w,r)=>{const m=/[aeiou](?=[^aeiou]*$)/i.exec(w);return m?w.slice(0,m.index)+w[m.index].repeat(2+Math.floor(r()*3))+w.slice(m.index+1):w};
+const TX={};
+const TN={};
+Object.assign(TX,{
+ formal:{name:'Formal',note:'Expands contractions and slang, climbs the word ladder (get > obtain, buy > purchase, kids > children), turns "but / so / also" into "however / therefore / additionally" and keeps the exclamation marks and emoji out.',
+  ai:'more formal and professional',inj:.3,ex:1,lad:'formal',rm:'slang,excl,emoji,intj,ellip',
+  L:[TB(rev(PL)),TB(rev(WL)),TB(CF.map(([a,b])=>[b,a])),
+   TB([["a lot of","a great deal of"],["lots of","numerous"],["kind of","somewhat"],["sort of","somewhat"],["let's","let us"],["I want","I would like"],["I need","I require"],["we need","we require"],["anyway","in any event"],["a bit","somewhat"],["pretty good","quite good"],["pretty","rather"],["stuff","matters"],["guys","everyone"],["about","regarding"]]),
+   sstart('but',()=>'However, '),sstart('also',()=>'Additionally, '),sstart('so',()=>'Therefore, '),sstart('and',()=>'Furthermore, '),
+   TRX(/,\s+but\s+(?=\p{L})/gu,()=>'; however, '),TRX(/,\s+so\s+(?=\p{L})/gu,()=>'; therefore, ')],
+  pre:['It should be noted that ','In this regard, ','Notably, ','It is worth emphasizing that '],
+  post:[' This is duly noted.',' We trust this is satisfactory.',' This remains the case.']},
+ casual:{name:'Casual',note:'Adds contractions, slang and chat shortcuts (going to > gonna, because > cuz), slides formal words down the ladder (obtain > get, children > kids) and sprinkles in conversational fillers.',
+  ai:'more casual and friendly, like talking to a friend',co:1,lad:'casual',cap:1,
+  L:[TB(CF),TB(PL),TB(WL.filter(p=>!['please','sorry','minutes','hours','message','messages','weekend','text','versus','thanks'].includes(p[0]))),TB([["however","but"],["therefore","so"],["additionally","also"],["furthermore","also"],["I am","I'm"],["do not","don't"],["a great deal of","a lot of"],["numerous","a lot of"],["regarding","about"],["approximately","about"],["in order to","to"],["difficult","tough"],["children","kids"],["very","really"],["extremely","super"],["I would like","I'd like"]]),TB(WM.filter(p=>['later','great','wait','tonight','love','really','about','something','little','next','today'].includes(p[0])))],
+  pre:['Honestly, ','So yeah, ','Okay so ','Look, ','Anyway, ','I mean, ','Like, '],
+  post:[' lol.',' you know?',' tbh.',' haha.',' anyway.',' ya know.',' for real.'],
+  mid:['like','you know','I mean','honestly','basically']},
+ simple:{name:'Simplify',note:'Short sentences and plain words: climbs down the word ladder (utilize > use), cuts wordy phrases, drops brackets and splits long sentences at "and / but / so / because / which".',
+  ai:'simpler and easier to read, with shorter sentences and everyday words',lad:'plain',sn:'split',rm:'adv,int,hedge',cap:1,
+  L:[TB(rev(SY)),TB(PH.filter(p=>p[1]!=null)),TRX(/ ?\([^()\n]*\)/g,()=>''),TRX(/,?\s+(?:however|moreover|furthermore|nevertheless|consequently),\s+/gi,()=>'. '),TRX(/;\s+/g,()=>'. '),
+   TB([["approximately","about"],["sufficient","enough"],["numerous","many"],["demonstrate","show"],["subsequently","then"],["additionally","also"],["therefore","so"],["nevertheless","still"],["regarding","about"],["in order to","to"],["utilize","use"],["commence","start"],["assist","help"],["purchase","buy"],["require","need"],["obtain","get"],["attempt","try"],["inquire","ask"],["terminate","end"],["individuals","people"],["the majority of","most"]])]},
+ business:{name:'Business',note:'Corporate speak: leverage, align, circle back, going forward. Expands contractions, climbs the word ladder and adds email-style openers and sign-offs.',
+  ai:'like polished corporate business communication',inj:.6,ex:1,lad:'formal',rm:'slang,excl,emoji,intj',
+  L:[TB([["let me know","please advise"],["get back to","circle back with"],["talk to","touch base with"],["look at","review"],["figure out","determine"],["go over","walk through"],["in the future","going forward"],["from now on","going forward"],["a lot of","a significant number of"],["take care of","take ownership of"],["help out","provide support"],["make sure","ensure"],["as soon as possible","at your earliest convenience"],["I think we should","I recommend we"],["we should","we recommend that we"],["the problem is","the key challenge is"],["we can","we are positioned to"],["we will","we will proactively"],["I'll","I will"]]),
+   TB([["use","leverage"],["talk about","align on"],["meeting","sync"],["meet","connect"],["help","support"],["start","kick off"],["begin","kick off"],["problem","challenge"],["problems","challenges"],["idea","initiative"],["ideas","initiatives"],["goal","objective"],["goals","objectives"],["soon","in the near term"],["think","believe"],["check","validate"],["fix","remediate"],["finish","finalize"],["improve","optimize"],["buy","procure"],["boss","leadership"],["people","resources"],["deadline","timeline"],["important","mission-critical"],["plan","roadmap"],["change","transformation"],["customers","stakeholders"],["results","deliverables"],["bigger picture","big picture"],["work together","collaborate"],["ask","reach out to"]]),
+   sstart('also',()=>'Additionally, '),sstart('but',()=>'However, '),TRX(/,\s+but\s+(?=\p{L})/gu,()=>'; however, ')],
   pre:['Per my last email, ','As discussed, ','Going forward, ','To align on this, ','Circling back, ','For visibility, ','At a high level, '],
-  post:[' Please let me know if you have any questions.',' Happy to circle back offline.',"  Let's align on next steps.",' Looping in the team for visibility.',' Thanks in advance for your support.',' Please advise.']},
- academic:{name:'Academic',note:'Scholarly register: careful hedging, formal transitions (moreover, consequently) and academic vocabulary. Expands contractions.',
-  ai:'academic and scholarly, with careful hedging and formal transitions',
-  L:[CONTR,
-   TB([["I think","it can be argued that"],["I believe","it is posited that"],["we think","we hypothesize that"],["I found that","it was found that"],["we found that","our findings indicate that"],["show","demonstrate"],["shows","demonstrates"],["look at","examine"],["find out","determine"],["get","obtain"],["lots of","numerous"],["a lot of","a considerable number of"],["many","numerous"],["big","substantial"],["huge","considerable"],["small","modest"],["important","significant"],["use","employ"],["try","attempt"],["enough","sufficient"],["proof","evidence"],["prove","demonstrate"],["thing","factor"],["things","factors"]]),
-   TB([["always","typically"],["never","rarely"],["everyone","most individuals"],["nobody","few individuals"],["proves","suggests"],["obviously","evidently"],["clearly","evidently"],["definitely","arguably"],["really","considerably"]]),
-   TRX(/(^|[.!?]\s+|\n[ \t]*)(?:(Also|But),?|(So),)\s/g,(m,a,b)=>a+(b?({Also:'Furthermore, ',But:'However, '})[b]+'':'Consequently, '))],
+  post:[' Please let me know if you have any questions.',' Happy to circle back offline.',' Let\'s align on next steps.',' Looping in the team for visibility.',' Thanks in advance for your support.',' Please advise.',' We will take this offline.'],
+  mid:['at a high level','from a strategic standpoint','going forward','to be clear']},
+ academic:{name:'Academic',note:'Scholarly register: careful hedging, formal transitions (moreover, consequently), elevated vocabulary and the passive "it was found that". Expands contractions.',
+  ai:'academic and scholarly, with careful hedging and formal transitions',inj:.5,ex:1,lad:'elev',rm:'slang,excl,emoji,intj,sup',
+  L:[TB([["I think","it can be argued that"],["I believe","it is posited that"],["we think","we hypothesize that"],["I found that","it was found that"],["we found that","our findings indicate that"],["I found","it was found"],["we found","we observed"],["I looked at","this study examined"],["we looked at","we examined"],["a lot of","a considerable number of"],["lots of","numerous"],["thing","factor"],["things","factors"],["proof","evidence"],["prove","demonstrate"],["people","individuals"],["kids","children"],["a lot","considerably"],["shows","demonstrates"],["show","demonstrate"],["but","yet"]]),
+   TB([["always","typically"],["never","rarely"],["everyone","most individuals"],["nobody","few individuals"],["proves","suggests"],["obviously","evidently"],["clearly","evidently"],["definitely","arguably"],["really","considerably"],["very","notably"],["best","optimal"],["worst","least favorable"],["better","preferable"],["worse","less favorable"],["causes","contributes to"],["is because","can be attributed to the fact that"],["so","consequently"]]),
+   sstart('also|but',m=>/^also/i.test(m)?'Furthermore, ':'However, '),sstart('so',()=>'Consequently, '),sstart('and',()=>'Moreover, '),
+   TRX(/\b(?:is|are)\b(?= (?:important|essential|necessary|clear|true|false))/gi,m=>mc(m.toLowerCase()==='is'?'appears to be':'appear to be',m))],
   pre:['Moreover, ','Furthermore, ','In this context, ','Notably, ','Consequently, ','It should be noted that ','Arguably, ','In particular, '],
-  post:[' Further research is warranted.',' This remains an open question.',' This warrants closer examination.',' The implications are non-trivial.',' Caution is advised in interpreting this.',' Further investigation is required.']},
- confident:{name:'Confident',note:'Strips hedges and doubt (maybe, I think, I will try), swaps tentative verbs for firm ones and adds assured openers and closers.',cap:1,
-  ai:'confident and assertive, with no hedging or doubt',
-  L:[TRX(HEDGE,()=>''),
-   TB([["I'll try to","I will"],["I will try to","I will"],["I'm trying to","I am going to"],["I hope to","I will"],["I hope I can","I will"],["I can try","I will"],["we'll try to","we will"],["we will try to","we will"],["we should be able to","we will"],["should be able to","will"],["I hope","I know"],["seems to be","is"],["appears to be","is"],["might","will"],["probably","definitely"]]),
-   TRX(/\b(I|we) can(?![\w'\u2019])/g,(m,a)=>a+' will'),
-   TB([["good","excellent"],["decent","strong"]]),
-   TRX(/!+/g,()=>'.')],
-  pre:['Make no mistake: ','Without question, ','Rest assured, ','The fact is, ','Clearly, ','Absolutely. '],
-  post:[' Count on it.',' No doubt about it.'," That's a guarantee.",' Mark my words.',' It will happen.']},
- hesitant:{name:'Hesitant',note:'Unsure and apologetic: adds hedges (I think, maybe, sort of), swaps firm verbs for tentative ones and trails off with "I guess".',
-  ai:'hesitant and tentative, full of hedges and small apologies',
-  L:[TB([["I will","I'll try to"],["we will","we'll try to"],["will","might"],["must","might need to"],["always","usually"],["never","hardly ever"],["definitely","probably"],["certainly","probably"],["obviously","I guess"],["I know","I think"]]),
-   TRX(/\b(it|this|that) (is|was)\b(?! (?:not|sort|kind|a little))/gi,(m,a,b)=>a+' '+b+' '+['sort of','kind of','maybe'][Math.floor(TXR()*3)]),
-   TB([["very","kind of"],["really","pretty"],["extremely","fairly"],["absolutely","maybe"],["completely","mostly"],["totally","mostly"]])],
-  pre:['I think ','Maybe ','I guess ','Sorry, but ','Um, ','Not sure, but ','I could be wrong, but ','Well, '],
-  post:['~, I guess.','~, maybe?',"~, if that's okay.",'~, sorry.','~, or something.','~, I think.','~... I don\'t know.','~, probably.']},
- excited:{name:'Excited',note:'Enthusiastic: bigger words, intensifiers in caps, exclamation marks and bubbly openers and closers.',
-  ai:'enthusiastic and excited, with lots of energy and exclamation marks',
-  L:[TB([["good","fantastic"],["great","amazing"],["nice","wonderful"],["cool","awesome"],["very","incredibly"],["really","absolutely"],["interesting","fascinating"],["happy","thrilled"],["glad","thrilled"],["big","huge"],["thanks","thanks so much"],["yes","yes, absolutely"]]),
-   TRX(/(\p{L}{2,}['’)]*)\.(?=\s|$)/gu,(m,a)=>/^(?:etc|vs|eg|ie|dr|mr|mrs|ms)$/i.test(a)?m:a+'!'),
-   TRX(/\b(?:so|totally|absolutely|incredibly|amazing|fantastic|awesome|wonderful|huge|thrilled)\b/gi,m=>m.toUpperCase())],
-  pre:['Wow! ','Oh my gosh, ','Great news: ','Guess what? ','Okay, wow. ','Amazing! ','Yes! '],
-  post:[' So exciting!'," I can't wait!",' This is huge!',' Best. Day. Ever.',' Woohoo!',"  I'm pumped!","  Let's go!"]},
- deadpan:{name:'Deadpan',note:'Flat and neutral: removes exclamation marks, emoji, intensifiers and shouting, and swaps emotional words for dry ones.',cap:1,
-  ai:'flat deadpan and emotionless, with no exclamation marks and no emotional words',
-  L:[CONTR,
-   TRX(/!+/g,()=>'.'),
-   TRX(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F]|(^|\s)[:;]-?[)(DPp](?=\s|$)/gu,(m,a)=>a||''),
-   TRX(/\b[A-Z]{5,}\b/g,m=>m.toLowerCase()),
-   TB([["amazing","adequate"],["awesome","acceptable"],["fantastic","satisfactory"],["wonderful","fine"],["great","acceptable"],["terrible","suboptimal"],["awful","suboptimal"],["horrible","suboptimal"],["I love","I somewhat prefer"],["I hate","I dislike"],["excited","aware"],["thrilled","informed"],["furious","displeased"],["angry","displeased"],["sad","unenthusiastic"],["happy","content"],["heartbroken","disappointed"],["obsessed","interested"],["incredible","notable"]]),
-   TRX(FILL,()=>'')],
-  pre:['Noted. ','For the record, ','As it stands, ','Observation: ','In summary, '],
-  post:[' That is all.',' No further comment.',' Make of that what you will.',' Proceed accordingly.',' It is what it is.']},
- urgent:{name:'Urgent',note:'Everything is due now: soon becomes immediately, tomorrow becomes today, key words go in caps, with alarm-bell openers and closers.',
-  ai:'urgent and time-critical, demanding immediate action',
-  L:[TB([["later","now"],["tomorrow","today"],["next week","this week"],["next month","this week"],["soon","immediately"],["when you can","immediately"],["when you have time","immediately"],["whenever","immediately"],["no rush","time-sensitive"],["eventually","immediately"],["sometime","today"],["at some point","today"],["as soon as possible","immediately"],["as soon as","the moment"],["I need","I urgently need"],["we need","we urgently need"],["important","critical"],["problem","critical issue"],["issue","critical issue"],["deadline","hard deadline"]]),
-   TRX(/(\p{L}{2,}['’)]*)\.(?=\s|$)/gu,(m,a)=>/^(?:etc|vs|eg|ie|dr|mr|mrs|ms)$/i.test(a)?m:a+'!'),
-   TRX(/\b(?:urgent|urgently|immediately|now|today|critical|deadline|asap)\b/gi,m=>m.toUpperCase())],
-  pre:['URGENT: ','Action required: ','Immediate attention needed: ','Time-sensitive: ','Drop everything: ','Priority one: '],
-  post:[' Respond immediately.',' Time is critical.',' Do not delay.',' This cannot wait.',' Reply as soon as you see this.',' Deadline is today.']},
- apologetic:{name:'Apologetic',note:'Sorry for everything: apologetic openers, "I\'m sorry, but" before requests and refusals, and pleading closers.',
-  ai:'very apologetic, constantly saying sorry',
-  L:[TB([["I need","I'm sorry to ask, but I need"],["I want","I'm sorry, but I want"],["can you","I'm sorry to ask, but could you"],["could you","I'm sorry to ask, but could you"],["I can't","I'm sorry, I can't"],["I cannot","I'm so sorry, I cannot"],["I won't","I'm sorry, I won't"],["I don't","I'm afraid I don't"],["I didn't","sorry, I didn't"],["problem","trouble"]]),
-   TRX(/(^|[.!?]\s+|\n[ \t]*)No\b/g,(m,a)=>a+"I'm sorry, no")],
-  pre:['Sorry to bother you, ',"I'm so sorry, but ",'Apologies in advance, ',"I hate to ask, but ",'Forgive me, ','Sorry, '],
-  post:[' Sorry again.',' I really apologize.',' Sorry for the trouble.',' Please forgive me.',' My apologies.',' I feel terrible about it.',' Sorry, sorry.']},
- sarcastic:{name:'Sarcastic',note:'Dry sarcasm: puts the positive words in scare quotes and adds eye-rolling openers and closers.',
-  ai:'dripping with sarcasm, saying the opposite of what is meant',
-  L:[TB([["of course","oh, of course"],["thanks","thanks a million"],["thank you","thank you so very much"]]),
-   TRX(/\b(?:great|good|wonderful|amazing|fantastic|perfect|brilliant|genius|smart|nice|awesome|helpful|fun|easy|obvious)\b/gi,m=>'\u201C'+m+'\u201D'),
-   TRX(/(\p{L}{2,}['’)]*)\.(?=\s|$)/gu,(m,a)=>TXR()<.25&&!/^(?:etc|vs|eg|ie|dr|mr|mrs|ms)$/i.test(a)?a+'...':m)],
-  pre:['Oh, sure. ','Oh great, ','Wow, ','Because obviously, ','Ah yes, ','Shocking: ','Clearly, '],
-  post:[' Truly riveting.',' Wow, who knew.',' Thrilling.',' What a surprise.',"  I'm absolutely thrilled.",' Groundbreaking stuff.',' Never saw that coming.',' How original.']}
+  post:[' Further research is warranted.',' This remains an open question.',' This warrants closer examination.',' The implications are non-trivial.',' Caution is advised in interpreting this.',' Further investigation is required.',' This is consistent with prior work.'],
+  mid:['arguably','to some extent','in this respect','notably']},
+ eloquent:{name:'Eloquent',note:'Flowery and literary: the highest rung of the word ladder (use > employ, begin > commence, happy > delighted), stately connectives and ornate openers.',
+  ai:'eloquent, ornate and literary, with rich vocabulary and graceful phrasing',inj:.5,ex:1,lad:'elev',rm:'slang,excl,emoji,intj',
+  L:[TB([["very","exceedingly"],["really","truly"],["a lot of","a profusion of"],["lots of","a multitude of"],["big","grand"],["small","slight"],["old","venerable"],["new","novel"],["beautiful","resplendent"],["smell","fragrance"],["taste","savor"],["sad","melancholy"],["tired","weary"],["fast","swift"],["slow","unhurried"],["house","abode"],["sky","firmament"],["morning","dawn"],["night","twilight"],["happy","jubilant"],["angry","incensed"],["scared","fearful"],["love","cherish"],["hate","abhor"],["walk","stroll"],["said","remarked"],["asked","inquired"],["looked","gazed"],["went","proceeded"],["came","arrived"],["got","acquired"],["saw","beheld"],["people","souls"],["world","realm"],["life","existence"],["time","hour"],["but","yet"],["and then","whereupon"]]),
+   sstart('but',()=>'Yet '),sstart('so',()=>'Thus, '),sstart('also',()=>'Moreover, '),sstart('then',()=>'Thereupon, '),
+   TRX(/,\s+and\s+(?=\p{L})/gu,()=>'; and moreover, ')],
+  pre:['Behold, ','Verily, ','It is a truth acknowledged that ','Mark well that ','Lo, ','In truth, '],
+  post:[' Such is the way of things.',' Thus it ever is.',' And so it goes, as it always has.',' Therein lies the beauty of it.'],
+  mid:['one must admit','as it were','in truth']},
+ bureaucratic:{name:'Bureaucratic',note:'Official paperwork voice: "please be advised", "pursuant to", "kindly note", passive constructions and reference numbers of the mind.',
+  ai:'bureaucratic and official, full of passive voice and stock phrases like pursuant to and please be advised',inj:.6,ex:1,lad:'formal',rm:'slang,excl,emoji,intj,sorry',
+  L:[TB([["because of","by reason of"],["because","owing to the fact that"],["about","with reference to"],["after","subsequent to"],["before","prior to"],["if","in the event that"],["so","accordingly"],["need","require"],["tell","advise"],["told","advised"],["send","forward"],["sent","forwarded"],["give","furnish"],["gave","furnished"],["buy","procure"],["soon","in due course"],["now","at this time"],["later","at a later date"],["meeting","hearing"],["rule","provision"],["rules","provisions"],["form","document"],["boss","supervisory official"],["people","persons"],["person","individual"],["problem","irregularity"],["mistake","clerical error"],["I will","the undersigned will"],["I am","the undersigned is"],["I have","the undersigned has"],["I was","the undersigned was"],["I","the undersigned"],["my","the undersigned's"],]),
+   sstart('but',()=>'Notwithstanding the foregoing, '),sstart('also',()=>'In addition, '),sstart('so',()=>'Accordingly, ')],
+  pre:['Please be advised that ','Pursuant to the above, ','Kindly note that ','For the record, ','Be it known that ','As per procedure, '],
+  post:[' Please retain this notice for your records.',' Failure to comply may result in delays.',' This notice is issued without prejudice.',' Further correspondence will follow.',' Reference number to be quoted in all communications.'],
+  mid:['as per regulations','for the record','in accordance with procedure']},
+ objective:{name:'Objective',note:'Neutral and impersonal: removes opinions, first person, emotional words and exclamation marks, and swaps loaded wording for plain descriptive terms.',
+  ai:'neutral, objective and impersonal, with no opinions or emotional words',inj:0,ex:1,rm:'excl,emoji,intj,opin,hype,sup,int,hedge,caps,sorry',cap:1,
+  L:[TB([["I think","it is reported"],["we think","it is reported"],["I believe","it is held"],["I saw","it was observed"],["we saw","it was observed"],["I noticed","it was noted"],["I found","it was found"],["we found","it was found"],["I feel","it is felt"],["I will","this will"],["we will","this will"],["I am","the author is"],["I'm","the author is"],["I have","the author has"],["I was","the author was"],["I","the author"],["my","the author's"]]),
+   TB([["amazing","notable"],["awesome","notable"],["wonderful","positive"],["terrible","negative"],["awful","negative"],["horrible","negative"],["great","positive"],["bad","negative"],["huge","large"],["tiny","small"],["love","like"],["hate","dislike"],["beautiful","visually appealing"],["ugly","visually unappealing"],["stupid","ill-advised"],["brilliant","effective"],["disaster","failure"],["nightmare","difficulty"],["perfect","satisfactory"],["worst","lowest-rated"],["best","highest-rated"],["incredible","notable"],["delicious","palatable"],["gross","unpalatable"],["boring","unengaging"]]),
+   TRX(/\b(?:unfortunately|sadly|thankfully|luckily|fortunately|hopefully|surprisingly|annoyingly)\b,?\s*/gi,()=>'')]},
+ polite:{name:'Polite',note:'Turns demands into requests (please, could you, I would appreciate), softens rude words, thanks people and adds courteous openers.',
+  ai:'more polite and courteous, turning demands into polite requests',sn:'req',impOK:1,inj:.8,
+  L:[TB([["shut up","please be quiet"],["hurry up","when you have a moment"],["get lost","please give me some space"],["go away","please give me some space"],["no way","I'm afraid not"],["I want to","I would like to"],["I want","I would like"],["I need to","I should"],["I need","I would appreciate"],["you must","you might want to"],["you have to","it would be kind of you to"],["you need to","it would help if you could"],["you should","you may wish to"],["tell me","kindly tell me"],["let me know","please let me know"],["call me","please call me"],["send me","please send me"],["give me","please give me"],["show me","please show me"],["help me","please help me"]]),
+   TB([["stupid","unwise"],["dumb","unwise"],["idiot","person who made an honest mistake"],["hate","dislike"],["terrible","unfortunate"],["awful","unfortunate"],["horrible","unfortunate"],["bad","less than ideal"],["useless","not very helpful"],["annoying","a little inconvenient"],["ugly","not to my taste"],["sucks","is unfortunate"],["wrong","mistaken"],["damn","oh dear"],["lazy","relaxed"],["rude","a little abrupt"],["failed","did not quite succeed"],["fail","fall short"]]),
+   TRX(/\b(can|will) (you|I)\b(?! please)/gi,(m,a,b)=>mc(a.toLowerCase()==='can'?(b==='I'?'may':'could'):'would',a)+' '+b+(b==='I'?'':' please')),
+   TRX(new RegExp(SENT_START+'('+IMPV+')(?![\\w\'\u2019])','gi'),(m,a,v)=>a+'Please '+v.toLowerCase()),
+   TB([["thanks","thank you so much"],["thx","thank you"],["yeah","yes, certainly"],["yep","yes, of course"],["nope","I'm afraid not"],["hey","hello"],["hi","hello"],["sorry","my apologies"],["bye","goodbye, and thank you"],["no","I'm afraid not"]])],
+  fit:z=>(SN_REQ.test(z)?2:0)+(/\b(?:need|want|must|should|have to)\b/i.test(z)?1:0),
+  pre:['Excuse me, ',"If you don't mind, ",'If I may, ','Kindly note: ','Pardon me, ','With all due respect, '],
+  post:[' Thank you.',' Many thanks.',' I appreciate your time.',' Thank you for your patience.',' I would be grateful.',' Thank you kindly.'],
+  preQ:['Excuse me, ','Pardon me, ','If I may ask, '],postQ:[' Thank you.',' Thanks so much.'],
+  mid:['if I may','please','kindly']},
+ blunt:{name:'Blunt',note:'Cuts softeners, hedges, apologies and filler, turns polite requests into orders and drops the cushioning. Short and to the point.',cap:1,
+  ai:'blunt and direct, with no hedging or softening',sn:'cmd',rm:'soft,hedge,opin,sorry,int,polite,excl,intj,adv',
+  L:[TB([["I was wondering if you could","can you"],["it would be great if you could","you should"],["it would be nice if you could","you should"],["it would be helpful if you could","you should"],["could you please","can you"],["could you","can you"],["would you","will you"],["I would like to","I want to"],["I would like","I want"],["I would appreciate","I need"],["you might want to","you should"],["you may wish to","you should"],["I would suggest","do"],["if you don't mind","now"],["if it's not too much trouble","now"],["when you have a moment","now"],["when you get a chance","soon"],["at your earliest convenience","soon"],["thank you for your patience",""],["thanks in advance",""],["a little bit","some"],["a little","some"],["a bit","some"],["might","will"],["perhaps","maybe"]]),
+   TRX(/\b(?:probably|apparently|presumably|supposedly)\b,?\s*/gi,()=>''),TRX(/\b(?:unfortunately|sadly|kindly|regrettably)\b,?\s*/gi,()=>''),SOFTEN_BANG,
+   TB([["is not working","is broken"],["did not work","failed"],["not very good","bad"],["not very","not"],["a problem","wrong"],["I disagree","you're wrong"],["I'm not sure","I don't know"],["I'm afraid","I"]])],
+  pre:['Look, ','Bottom line: ',"Let's be clear: ",'Frankly, ','Straight up: '],
+  post:[" That's it.",' Period.',' Simple.',' End of story.',' Plain and simple.',' No excuses.']},
+ friendly:{name:'Friendly',note:'Warm and chatty: friendlier words, contractions, more exclamation marks, and cheerful openers and sign-offs.',
+  ai:'warmer and friendlier, like a kind friend',co:1,lad:'casual',rm:'caps',
+  L:[TB([["hello","hi there"],["hi","hey there"],["thanks","thanks so much"],["thank you","thank you so much"],["good","great"],["nice","lovely"],["great","wonderful"],["happy","delighted"],["problem","little hiccup"],["issue","little hiccup"],["mistake","small slip-up"],["error","small slip-up"],["friend","good friend"],["yes","yes, definitely"],["bad","not ideal"],["fail","miss"],["difficult","a bit tricky"],["hard","a bit tricky"],["boring","a bit slow"],["wrong","a little off"],["you must","you might want to"],["you should","you could"]]),
+   TB(CT),TRX(/(\p{L}{2,}['\u2019)]*)\.(?=\s|$)/gu,(m,a)=>TXR()<.55&&!/^(?:etc|vs|eg|ie|dr|mr|mrs|ms)$/i.test(a)?a+'!':m),TB([["very","really"],["really","truly"],["a lot","loads"],["glad","so glad"],["help","lend a hand with"]])],
+  pre:['Hey there, ','Good news: ',"Just so you know, ",'Honestly, ','You know what? ','Hi! '],
+  post:[" Hope that helps!"," Hope you're doing well!",' Take care!',' Happy to help!',' Talk soon!',' You\'ve got this!',' Hope your day is going great!'],
+  preQ:['Quick question: ','Just curious, ','Hey, '],postQ:[' Let me know!',' No pressure!'],mid:['honestly','you know']},
+ diplomatic:{name:'Diplomatic',note:'Tactful: cushions criticism ("with respect", "perhaps we could"), swaps blame for shared language, turns "but" into "and" and replaces absolutes with softer words.',
+  ai:'diplomatic and tactful, cushioning criticism and avoiding blame',ex:1,rm:'excl,caps,emoji',
+  L:[TB([["you are wrong","I see it a little differently"],["you're wrong","I see it a little differently"],["that is wrong","that may not be quite right"],["that is stupid","that may not be the best approach"],["that's stupid","that may not be the best approach"],["you failed","things did not quite go to plan"],["you didn't","it seems this may have been missed"],["you did not","it seems this may have been missed"],["your fault","a shared oversight"],["you always","you often"],["you never","you rarely"],["I disagree","I see it a little differently"],["no way","that may be difficult"],["I hate","I am not a great fan of"],["I don't like","I am not entirely sold on"],["I do not like","I am not entirely sold on"],["bad idea","idea with some risks"],["bad","less than ideal"],["terrible","challenging"],["awful","challenging"],["problem","challenge"],["mistake","oversight"],["failure","learning opportunity"],["stupid","unconventional"],["lazy","stretched"],["wrong","not quite right"],["must","might want to"],["should","could"],["have to","might consider"],["need to","might want to"],["can't","may not be able to"],["cannot","may not be able to"],["won't","would prefer not to"],["will not","would prefer not to"],["refuse","would prefer not to"]]),
+   TRX(/,\s+but\s+(?=\p{L})/gu,()=>', and at the same time '),sstart('but',()=>'At the same time, '),sstart('no',()=>'Perhaps not, '),sstart('however',()=>'At the same time, ')],
+  fit:z=>(/\b(?:wrong|bad|never|always|must|fail|problem|mistake|hate|stupid|no)\b/i.test(z)?2:0),
+  pre:['With respect, ','If I may, ','In fairness, ','To be fair, ','It may be worth noting that '],
+  post:[' I hope that is helpful.',' I say this with respect.',' Perhaps we can find common ground.',' I would welcome your thoughts.',' That is just my perspective.'],
+  mid:['with respect','in fairness','perhaps']},
+ commanding:{name:'Commanding',note:'Orders, not requests: strips please and thank you, turns questions into instructions, swaps "should" for "must" and barks short closers.',cap:1,
+  ai:'commanding and authoritative, giving direct orders',sn:'cmd',ex:1,rm:'soft,hedge,opin,sorry,polite,excl,emoji,intj,adv',
+  L:[TB([["you should","you will"],["you could","you will"],["you might want to","you will"],["you may wish to","you will"],["I would like you to","you will"],["I need you to","you will"],["I want you to","you will"],["we should","we will"],["we could","we will"],["we need to","we will"],["we have to","we will"],["I'd like","I demand"],["I would like","I demand"],["I hope","I expect"],["I wish","I demand"],["try to","you will"],["maybe","no"],["it would be great if","I expect that"],["it would be nice if","I expect that"],["let me know","report to me"],["tell me","report to me"],["thanks","noted"],["thank you","noted"],["please","now"],["ASAP","immediately"],["soon","immediately"],["later","now"],["tomorrow","today"],["might","will"],["could","will"]]),
+   TRX(/\b(?:I'm sorry|sorry|unfortunately|sadly)\b,?\s*/gi,()=>''),SOFTEN_BANG],
+  pre:['Listen carefully. ','Understand this: ','Pay attention. ','Make no mistake: ','This is not optional: ','Hear me: '],
+  post:[' Is that clear?',' Do not question it.',' Execute.',' That is an order.',' No exceptions.',' Move.',' Now.']},
+ persuasive:{name:'Persuasive',note:'Sales pitch energy: talks to "you", leans on benefit words (proven, guaranteed, exclusive), asks rhetorical questions and ends with a call to action.',
+  ai:'persuasive and compelling, like a skilled sales pitch focused on benefits to the reader',lad:'casual',
+  L:[TB([["good","proven"],["great","outstanding"],["helps","gives you the edge in"],["people","people like you"],["many people","thousands of people"],["customers","people just like you"],["we offer","you get"],["we provide","you get"],["we have","you get"],["cheap","affordable"],["affordable","a smart investment"],["new","brand-new"],["easy","effortless"],["fast","lightning-fast"],["quick","instant"],["better","far better"],["best","unbeatable"],["only","exclusive"],["free","completely free"],["safe","risk-free"],["works","delivers results"],["save","save big on"],["improve","transform"],["problem","challenge you no longer have to face"],["chance","once-in-a-lifetime chance"],["buy","invest in"],["try","experience"],["now","right now"],["today","today only"],["limited","strictly limited"],["quality","premium quality"]]),
+   TB([["might","will"],["maybe","absolutely"],["could","will"],["I think","I know"],["I believe","I know"],["we hope","we guarantee"],["we think","we know"],["probably","definitely"]]),
+   TRX(/\b(?:the|a)\s+(?=(?:best|result|benefit|difference|solution|answer)\b)/gi,m=>mc('your ',m)),BANG],
+  fit:z=>/\b(?:you|your|best|new|free|save|offer|result|benefit)\b/i.test(z)?2:0,
+  pre:['Imagine this: ','Here is the secret: ','Think about it: ','Why settle? ','Here is the truth: ',"Let's be honest: ",'Picture this: '],
+  post:[' Act now!',' Do not miss out!',' You deserve it.',' Satisfaction guaranteed.',' What are you waiting for?',' Your future self will thank you.',' Spots are limited.'],
+  preQ:['Ever wondered ','Have you ever asked yourself ','Tell me honestly, '],postQ:[' Think about it.',' You already know the answer.'],mid:['and here is the best part','best of all','let me be clear']},
+ cautious:{name:'Cautious',note:'Careful and qualified: swaps certainty for "may", "could", "in some cases", adds disclaimers and "results may vary" style closers.',
+  ai:'cautious and carefully qualified, with disclaimers',ex:1,rm:'sup,excl,caps,emoji',
+  L:[TB([["is going to","may"],["are going to","may"],["always","in most cases"],["never","rarely"],["everyone","most people"],["nobody","few people"],["all","most"],["every","most"],["guarantee","expect"],["guaranteed","expected"],["proves","suggests"],["prove","suggest"],["is","appears to be"],["are","appear to be"],["definitely","possibly"],["certainly","possibly"],["obviously","apparently"],["clearly","apparently"],["must","should"],["cures","may help with"],["works","may work"],["fixes","may help fix"],["causes","may contribute to"],["best","generally preferable"],["safe","generally considered safe"],["will not","is unlikely to"],["cannot","may be unable to"],["won't","is unlikely to"]]),
+   TRX(/(\p{L})\s+(will|can)\b/gu,(m,a,b)=>a+' '+(b==='will'?'may':'may be able to')),
+   TRX(/\b(?:is|are) (?:not|never)\b/gi,m=>mc(/^is/i.test(m)?'may not be':'may not be',m)),
+   ],
+  pre:['In some cases, ','Generally speaking, ','Based on current information, ','As far as we can tell, ','Subject to circumstances, ','To the best of our knowledge, ','Please note that '],
+  post:[' Results may vary.',' This is not a guarantee.',' Individual circumstances may differ.',' Please verify independently.',' This may change without notice.',' Terms and conditions apply.',' This should not be taken as advice.'],
+  mid:['in some cases','generally','where applicable','to a degree']},
+ evasive:{name:'Evasive',note:'Slippery politician-speak: non-committal, passive ("mistakes were made"), vague promises and "let me be clear" before saying nothing.',
+  ai:'evasive and non-committal, like a politician dodging a question, using passive voice and vague phrases',ex:1,rm:'excl,caps,emoji',
+  L:[TB([["I made a mistake","mistakes were made"],["we made a mistake","mistakes were made"],["I messed up","mistakes were made"],["I was wrong","errors were made"],["it's my fault","responsibility is shared"],["it is my fault","responsibility is shared"],["I broke","something broke"],["we broke","something broke"],["I forgot","it was not prioritized"],["I lied","the record was incomplete"],["no","that is not something I can speak to"],["yes","that is one way to look at it"],["I don't know","we will be looking into that"],["I do not know","we will be looking into that"],["I will","we will be looking at ways to"],["we will","we will be exploring ways to"],["I promise","I am committed to working toward"],["we promise","we are committed to working toward"],["problem","situation"],["problems","challenges"],["failure","setback"],["fired","transitioned"],["lied","misspoke"],["crisis","moment"],["disaster","unfortunate development"],["cut","realign"],["cuts","realignments"],["layoffs","workforce adjustments"],["tax","revenue measure"]]),
+   TRX(/\b(?:I|we) (did|made|took|said|decided)\b/g,(m,a)=>'it was '+({did:'done',made:'made',took:'taken',said:'said',decided:'decided'})[a]),
+   sstart('but',()=>'That said, '),sstart('why',()=>'What I would say is that ')],
+  pre:['Let me be clear: ','At the end of the day, ','What I can tell you is that ','Look, ','With all due respect, ',"I'm glad you asked that. ",'The American people deserve to know that '],
+  post:[' But I will leave it there.',' We will have more to say in due course.',' That is all I can say at this time.',' The facts will speak for themselves.',' We remain focused on the future.',' I would refer you to my earlier statement.'],
+  preQ:['I appreciate the question. ','That is a fair question. ','Let me answer that this way: '],postQ:[' But let me move on.'],mid:['going forward','at the end of the day','let me be clear']}
+});
+/* ===== tone engine v2 =====
+   A tone is a data table run through the same layers as a personality voice, plus register ladders and sentence rewrites:
+   1 expand / contract   ex:1 expands contractions, co:1 adds them
+   2 valence             val:+1 / -1 flips or drops clashing words (negation aware), vl = how hard
+   3 removal             rm:'hedge,int,...' things this tone would never say (rules live in RMV)
+   4 ladder              lad:'formal' | 'elev' | 'casual' | 'plain' moves words up or down the register ladders
+   5 phrase layers       L: tables and regexes, early layers fire at low Amount, later ones need more
+   6 sentence rewrites   sn:'req,cmd,split' turns requests into questions, questions into orders, long sentences into short ones
+   7 word level          fn(w, r, s) per word (stretching, caps ...)
+   8 injection           pre / post for statements, preQ / postQ for questions, mid fillers at commas, picked per stretch of text
+                         by fit(sentence) so they land where they suit, never the same one twice in a row
+   9 tidy                spacing, a / an, capitals, fin(x, r, s)                                                           */
+Object.assign(RMV,{
+ soft:(x,p,r)=>dele(x,/\b(?:I was wondering if (?:you could|you can)|if you don't mind|if it's not too much trouble|when you (?:have a moment|get a chance)|at your earliest convenience|I would appreciate it if|would you mind|sorry to (?:bother|trouble) you(?: but)?|kindly|please)\b,?\s*/gi,p,r),
+ intj:(x,p,r)=>dele(x,/\b(?:oh|wow|well|hey|hmm|um|uh|ah|gosh|yay|ugh|whoa|aw|aww)\b[,!]?\s+/gi,p,r),
+ opin:(x,p,r)=>dele(x,/\b(?:I think|I believe|I feel like|I feel|in my opinion|to me|personally|if you ask me|I'd say|I would say)\b,?\s*/gi,p,r),
+ emoji:(x,p,r)=>sub(x,/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F]/gu,m=>r()<p?'':m),
+ qm:(x,p,r)=>sub(x,/\?{2,}/g,m=>r()<p?'?':m),
+ sorry:(x,p,r)=>dele(x,/\b(?:I'm sorry|I am sorry|sorry|my apologies|apologies|I apologize|excuse me|pardon me|forgive me)\b[,.!]?\s*(?:but\s+)?/gi,p,r),
+ hype:(x,p,r)=>sub(x,/\b(?:amazing|awesome|fantastic|incredible|wonderful|fabulous|terrific|phenomenal|stunning|spectacular|thrilling|brilliant)\b/gi,m=>r()<p?pick(['fine','acceptable','decent','adequate'],r):m),
+ sup:(x,p,r)=>sub(x,/\b(?:best|worst|greatest|ever|always|never|everyone|nobody|everything|nothing|totally|completely|perfect|perfectly|absolutely)\b/gi,m=>r()<p?({best:'good',worst:'poor',greatest:'great',ever:'',always:'often',never:'rarely',everyone:'many people',nobody:'few people',everything:'much',nothing:'little',totally:'largely',completely:'largely',perfect:'good',perfectly:'well',absolutely:'quite'})[m.toLowerCase()]??m:m)
+});
+/* walk the register ladders (see n_lad). mode: formal | elev | casual | plain */
+function ladShift(x,mode,s,r){
+ const hs=ladHits(x);if(!hs.length)return x;
+ const pr=Math.min(1,.12+1.15*s);let o='',i=0;
+ for(const h of hs){
+  if(r()>=pr)continue;
+  const L=h.L.lv,has=l=>L[l]&&L[l][h.fi];let tl=-1;
+  if(mode==='formal')tl=h.lvl<2?(has(2)?2:-1):(h.lvl<3&&s>.7&&has(3)&&r()<(s-.6)*1.6?3:-1);
+  else if(mode==='elev')tl=has(3)&&h.lvl<3?3:(h.lvl<2&&has(2)?2:-1);
+  else if(mode==='casual')tl=h.lvl>1?((s>.6&&has(0)&&r()<s-.4)?0:has(1)?1:-1):(h.lvl===1&&has(0)?0:-1);
+  else if(mode==='plain')tl=h.lvl>1&&has(1)?1:-1;
+  if(tl<0||tl===h.lvl)continue;
+  const rep=L[tl][h.fi];if(!rep)continue;
+  o+=x.slice(i,h.s)+mc(rep,h.w);i=h.e;PC.add++}
+ return o+x.slice(i);
+}
+/* sentence rewrites. Each gets the sentence text (no end mark), the end mark, a random function and the strength; returns [text, mark] or null */
+const SN_REQ=new RegExp('^(?:please\\s+)?('+IMPV+')\\b(.*)$','i');
+const SN_CMD=/^(?:(?:I was wondering if|I wonder if|I would appreciate it if|it would be (?:great|nice|helpful|appreciated|wonderful) if|would it be possible for) you (?:could|can|would)|(?:could|can|would|will) you(?: please| kindly)?)\s+(.+)$/i;
+const SNL={
+ req:(a,b,r)=>{const m=SN_REQ.exec(a);if(!m||!/^[.!]?$/.test(b)||/^\s*(?:and|or)\b/i.test(m[2]))return null;
+  return[pick(['Could you please','Would you be able to','Could you kindly','Would you mind if I asked you to'],r)+' '+m[1].toLowerCase()+m[2],'?']},
+ cmd:(a,b,r)=>{const m=SN_CMD.exec(a);if(!m||b!=='?')return null;const v=m[1].replace(/^(?:please|kindly)\s+/i,'');return[capw(v),'.']},
+ split:(a,b,r,s)=>{
+  const w=(a.match(/\p{L}+/gu)||[]).length;if(w<Math.round(26-12*s))return null;
+  const re=/,\s+(and|but|so|which|while|because)\s+|;\s+/g;let m,best=null,mid=a.length/2;
+  while((m=re.exec(a))){const L=(a.slice(0,m.index).match(/\p{L}+/gu)||[]).length,R=(a.slice(m.index+m[0].length).match(/\p{L}+/gu)||[]).length;
+   if(L>=4&&R>=3&&(!best||Math.abs(m.index-mid)<Math.abs(best.index-mid)))best={index:m.index,len:m[0].length,k:(m[1]||'').toLowerCase()}}
+  if(!best)return null;
+  const A=a.slice(0,best.index),B=a.slice(best.index+best.len);
+  const lead={and:'',but:'But ',so:'So ',which:'This ',while:'Meanwhile, ',because:'This is because ','':''}[best.k];
+  const B2=best.k==='and'||best.k===''?capw(B):lead+(lead.endsWith(' ')&&/^\p{Lu}/u.test(B)&&!/^(?:I|I')\b/.test(B)?B[0].toLowerCase()+B.slice(1):B);
+  return[A+'. '+B2,b||'.']}
 };
-const TN={formal:'Formal',casual:'Casual',simple:'Simplify'};
-Object.keys(TX).forEach(k=>TN[k]=TX[k].name);
+const lowS2=(S,whole)=>{const m=/^\p{L}+(?:['\u2019]\p{L}+)*/u.exec(S);if(!m)return S;if(m[0]==='I'||m[0].startsWith("I'"))return S;
+ const w=m[0];if(w.length>1&&w===w.toUpperCase())return S;
+ if(LOWX.has(w.toLowerCase())||lowFW(S)!==S)return S[0].toLowerCase()+S.slice(1);
+ return szIsProper(w,whole)?S:S[0].toLowerCase()+S.slice(1)};
+function pickBin(ids,k,sc,r,must){
+ const o=new Set();if(k<=0||!ids.length)return o;
+ if(k>=ids.length){ids.forEach(i=>o.add(i));return o}
+ const st=ids.length/k;
+ for(let b=0;b<k;b++){const lo=Math.floor(b*st),hi=Math.max(lo+1,Math.floor((b+1)*st));let bi=-1,bs=-1e9;
+  for(let j=lo;j<hi&&j<ids.length;j++){const v=sc(ids[j])+r()*.6+(ids[j]===must?1e3:0);if(v>bs){bs=v;bi=ids[j]}}
+  if(bi>=0)o.add(bi)}
+ return o;
+}
 function toneX(t,p,k,r,q){
- const T=TX[k],M=mask(t,q);let x=M.t;p/=100;TXR=r;
- if(!(p>0))return{segs:[[t,0]]};
+ const T=TX[k],M=mask(t,q);let x=M.t;p/=100;TXR=r;pcReset();
+ if(!T||!(p>0))return{segs:[[t,0]]};
+ const s=p,pp=Math.min(1,.1+1.2*s);
+ if(T.val&&!T.vcd){T.pre=vclean(T.pre,T.val);T.post=vclean(T.post,T.val);T.mid=vclean(T.mid,T.val);T.preQ=vclean(T.preQ,T.val);T.postQ=vclean(T.postQ,T.val);T.vcd=1}
  const seen=aanSet(x);
- T.L.forEach((P,i)=>{const pr=Math.min(1,Math.max(0,(p*1.25-i*.14)/.3));if(pr<=0)return;x=x.replace(P.re,(...a)=>r()<pr?(P.f(...a)??a[0]):a[0])});
- /* openers and closers, spread evenly over the sentences (the first gets an opener, the last a closer) */
+ /* 1 expand / contract */
+ if(T.ex)x=RMV.contr(x,Math.min(1,.2+1.2*s),r);
+ if(T.co){const ct=T.ct||(T.ct=tbl(CT));x=x.replace(ct.re,m=>r()<pp&&!/^(?:I|you|we|they) (?:am|are|will|have)$/i.test(m)||/n't|not/.test(m)&&r()<pp?(ct.f([m])??m):m)}
+ /* 2 valence, 3 removal */
+ if(T.val)x=valence(x,T.val,Math.min(1,s*1.25)*(T.vl||1),r);
+ x=removeStage(x,T,s,r);
+ /* 4 ladder */
+ if(T.lad)x=ladShift(x,T.lad,s,r);
+ /* 5 phrase layers: early layers at low Amount, later layers need more */
+ (T.L||[]).forEach((P,i)=>{const pr=Math.min(1,Math.max(0,(s*1.25-i*(T.step||.14))/.3));if(pr<=0)return;x=x.replace(P.re,(...a)=>r()<pr?(P.f(...a)??a[0]):a[0])});
+ /* 6 sentence rewrites */
+ if(T.sn){const fl=T.snL||(T.snL=T.sn.split(','));
+  x=x.replace(/([^.!?\n]+)([.!?]*)/g,(m,a,b)=>{const lead=a.match(/^\s*/)[0],S=a.slice(lead.length);if(!/\p{L}/u.test(S))return m;
+   let cur=[S,b];for(const kk of fl){if(r()>=pp)continue;const o=SNL[kk](cur[0],cur[1],r,s);if(o){cur=o;PC.rm++}}
+   return lead+cur[0]+cur[1]})}
+ /* 7 word level */
+ if(T.fn)x=x.replace(/\p{L}+/gu,w=>T.fn(w,r,Math.min(1,s*1.3)));
+ /* 8 injection */
+ const mid=T.mid||[];
+ if(s>.5&&mid.length){const nm=bag(mid,r);x=x.replace(/,\s(?!\s*(?:and|but|or|so)\b)/g,m=>r()<(s-.5)*1.1?(PC.add++,', '+nm()+', '):m)}
  const sen=[],RS=/([^.!?\n]+)([.!?]*)/g;let mm;
  while((mm=RS.exec(x)))sen.push({a:mm[1],b:mm[2],off:mm.index,end:RS.lastIndex});
- const body=sen.map((z,i)=>/\p{L}/u.test(z.a)?i:-1).filter(i=>i>=0),preSet=new Set(),postSet=new Set();
- /* openers skip greetings, questions and one-word bits; closers skip questions and ellipses */
- const pc=body.filter(i=>sen[i].b!=='?'&&!/\?/.test(sen[i].b)&&!GREET.test(sen[i].a.trim())&&(sen[i].a.match(/\p{L}+/gu)||[]).length>=3);
- if(T.pre&&pc.length){const kk=Math.max(p>=.35?1:0,stoch(pc.length*p*p*.9,r));spreadIdx(pc.length,kk,r,0).forEach(i=>preSet.add(pc[i]))}
- const pe=body.filter(i=>/^[.!]$/.test(sen[i].b));
- if(T.post&&pe.length){const kk=Math.max(p>=.5?1:0,stoch(pe.length*Math.min(1,p*p*1.05),r));spreadIdx(pe.length,kk,r,pe.length-1).forEach(i=>postSet.add(pe[i]))}
- const nPre=bag(T.pre,r),nPost=bag(T.post,r);let out='',cur=0;
+ const wcount=z=>(z.a.match(/\p{L}+/gu)||[]).length;
+ const body=sen.map((z,i)=>/\p{L}/u.test(z.a)?i:-1).filter(i=>i>=0),preSet=new Set(),postSet=new Set(),preQ=new Set(),postQ=new Set();
+ const fit=T.fit||(T.val?z=>-voiceScore(z,T.val):()=>0);
+ const isQ=i=>/\?/.test(sen[i].b),isGr=i=>GREET.test(sen[i].a.trim());
+ const inj=T.inj==null?1:T.inj,skipI=i=>!T.impOK&&(SN_REQ.test(sen[i].a.trim())||/^please\b/i.test(sen[i].a.trim()))||SZ_CONN.test(sen[i].a.trim());
+ const pc=body.filter(i=>!isQ(i)&&!isGr(i)&&!skipI(i)&&wcount(sen[i])>=3),pe=body.filter(i=>/^[.!]$/.test(sen[i].b)&&wcount(sen[i])>=2);
+ if(T.pre&&pc.length){const kk=Math.max(s>=.3&&inj>0?1:0,stoch(pc.length*s*s*.95*inj,r));pickBin(pc,kk,i=>fit(sen[i].a),r,pc[0]).forEach(i=>preSet.add(i))}
+ if(T.post&&pe.length){const kk=Math.max(s>=.45&&inj>0?1:0,stoch(pe.length*Math.min(1,s*s*1.05)*inj,r));pickBin(pe,kk,i=>fit(sen[i].a),r,pe[pe.length-1]).forEach(i=>postSet.add(i))}
+ const qs=body.filter(i=>isQ(i)&&wcount(sen[i])>=3);
+ if(T.preQ&&qs.length){const kk=Math.max(s>=.4?1:0,stoch(qs.length*s*s,r));pickBin(qs,kk,()=>0,r,qs[0]).forEach(i=>preQ.add(i))}
+ if(T.postQ&&qs.length){const kk=stoch(qs.length*s*s*.8,r);pickBin(qs,kk,()=>0,r,null).forEach(i=>postQ.add(i))}
+ const nPre=bag(T.pre,r),nPost=bag(T.post,r),nPreQ=bag(T.preQ,r),nPostQ=bag(T.postQ,r);let out='',cur=0;
  sen.forEach((z,i)=>{
   out+=x.slice(cur,z.off);cur=z.end;
   const L=z.a.match(/^\s*/)[0];let S=z.a.slice(L.length);
   if(!S){out+=z.a+z.b;return}
   let pre='',post='',b=z.b;
-  if(preSet.has(i)){pre=nPre();if(/\bbut $/.test(pre)&&/\bbut\b/i.test(S)){pre=nPre();if(/\bbut $/.test(pre))pre=''}if(pre&&!/[.!?:]\s$/.test(pre))S=lowS(S)}
-  if(postSet.has(i)){post=nPost();if(post[0]==='~'){if(b==='.'||b===''){b='';post=post.slice(1)}else post=''}}
+  if(preSet.has(i)||preQ.has(i)){pre=preQ.has(i)?nPreQ():nPre();
+   if(/\bbut $/.test(pre)&&/\bbut\b/i.test(S)){pre=nPre();if(/\bbut $/.test(pre))pre=''}
+   if(pre){PC.add++;if(!/[.!?:]\s$/.test(pre))S=lowS2(S,x)}}
+  if(postSet.has(i)||postQ.has(i)){post=postQ.has(i)?nPostQ():nPost();
+   if(post){PC.add++;if(post[0]==='~'){if(b==='.'||b===''){b='';post=post.slice(1)}else post=post.slice(1).replace(/^[,.]\s*/,' ')}
+    else if(s>.75&&T.post&&T.post.length>1&&r()<(s-.8)*1.2&&!postQ.has(i)&&inj>=.7){const p2=nPost();if(p2&&p2[0]!=='~'){post+=p2;PC.add++}}}}
   out+=L+pre+S+b+post});
  x=out+x.slice(cur);
- /* tidy: spacing, doubled punctuation, a / an after swaps, capitals */
+ /* 9 tidy */
  x=x.replace(/ {2,}/g,' ').replace(/^ +/gm,'').replace(/ +(\.(?!\.)|[,!?;:])/g,'$1').replace(/,\s*,/g,',').replace(/,\s*([.!?])/g,'$1').replace(/^[,;]\s*/gm,'').replace(/\b(please|kindly)(,?\s+)(?:please|kindly)\b/gi,(m,a)=>a);
  x=aanFix(x,seen);
- if(T.cap)x=x.replace(/(^|[.!?]\s+|\n[ \t]*)(["\u201C(]?)([a-z])/g,(m,a,qq,c,off,s)=>/(?:e\.g|i\.e|vs|etc|dr|mr|mrs|ms)\.\s+$/i.test(s.slice(Math.max(0,off-8),off+a.length))?m:a+qq+c.toUpperCase());
+ if(T.fin)x=T.fin(x,r,s);
+ if(T.rm&&/\blc\b/.test(T.rm))x=RMV.lc(x,Math.min(1,.1+1.1*s),r);
+ if(T.cap!==0)x=x.replace(/(^|[.!?]["'\u201D]?\s+|\n[ \t]*)(["\u201C(]?)(\p{Ll})/gu,(m,a,qq,c,off,sx)=>/(?:e\.g|i\.e|vs|etc|dr|mr|mrs|ms)\.\s+$/i.test(sx.slice(Math.max(0,off-8),off+a.length))?m:a+qq+c.toUpperCase());
+ PINFO=pcInfo();
  return{segs:[[M.un(x),0]]}}
+const tone=(t,p,mode,r,q)=>toneX(t,p,mode,r,q);
+/* ---- tones, part 2: emotion and attitude ---- */
+const CAPSW=new Set('never always again wrong stupid ridiculous unacceptable now every all why not nothing everything everyone nobody absolutely totally completely worst best ever must'.split(' '));
+const shout=(set,pr)=>(w,r,s)=>set.has(w.toLowerCase())&&r()<pr*s?w.toUpperCase():w;
+Object.assign(TX,{
+ excited:{name:'Excited',note:'Enthusiastic: bigger words, stretched vowels, intensifiers in caps, exclamation marks and bubbly openers and closers.',
+  ai:'enthusiastic and excited, with lots of energy and exclamation marks',co:1,lad:'casual',rm:'hedge',
+  L:[TB([["good","fantastic"],["great","amazing"],["nice","wonderful"],["cool","awesome"],["very","incredibly"],["really","absolutely"],["interesting","fascinating"],["happy","thrilled"],["glad","thrilled"],["big","huge"],["thanks","thanks so much"],["yes","yes, absolutely"],["like","love"],["fine","fantastic"],["okay","awesome"],["ok","awesome"],["interested","fascinated"],["tomorrow","tomorrow, finally"],["new","brand new"],["win","crush it"],["party","epic party"],["trip","adventure"],["idea","genius idea"],["plan","amazing plan"]]),
+   BANG,TRX(/\b(?:so|totally|absolutely|incredibly|amazing|fantastic|awesome|wonderful|huge|thrilled|love|epic|finally|crush)\b/gi,m=>m.toUpperCase()),
+   TRX(/\b(so|yes|love|really|wow|omg)\b/gi,(m,a)=>TXR()<.4?stretch(m,TXR):m),TRX(/!(?!!)/g,()=>TXR()<.35?'!!':'!')],
+  pre:['Wow! ','Oh my gosh, ','Great news: ','Guess what? ','Okay, wow. ','Amazing! ','Yes! ','You will not believe this: '],
+  post:[' So exciting!'," I can't wait!",' This is huge!',' Best. Day. Ever.',' Woohoo!',"  I'm pumped!","  Let's go!",' Seriously!!!'],
+  preQ:['Okay, wait, ','Oh! ','Ooh, '],postQ:[' So cool!',' Tell me everything!'],mid:['seriously','honestly','wow','literally']},
+ deadpan:{name:'Deadpan',note:'Flat and neutral: removes exclamation marks, emoji, shouting and intensifiers, swaps emotional words for dry ones and adds flat observations.',cap:1,
+  ai:'flat deadpan and emotionless, with no exclamation marks and no emotional words',ex:1,rm:'excl,emoji,caps,int,hype,intj,adv',
+  L:[TB([["amazing","adequate"],["awesome","acceptable"],["fantastic","satisfactory"],["wonderful","fine"],["great","acceptable"],["terrible","suboptimal"],["awful","suboptimal"],["horrible","suboptimal"],["I love","I somewhat prefer"],["I hate","I dislike"],["excited","aware"],["thrilled","informed"],["furious","displeased"],["angry","displeased"],["sad","unenthusiastic"],["happy","content"],["heartbroken","disappointed"],["obsessed","interested"],["incredible","notable"],["delicious","edible"],["beautiful","visible"],["disaster","event"],["panic","react"],["scared","aware of the risks"],["laugh","exhale"],["cried","leaked"],["die","stop"],["dying","declining"],["love","tolerate"],["hate","tolerate less"]]),
+   TRX(/(\p{L}{3,})(?:\.{3}|\u2026)/gu,(m,a)=>a+'.')],
+  pre:['Noted. ','For the record, ','As it stands, ','Observation: ','In summary, ','Anyway. '],
+  post:[' That is all.',' No further comment.',' Make of that what you will.',' Proceed accordingly.',' It is what it is.',' Nobody reacted.',' Moving on.'],
+  mid:['apparently','as stated','for what it is worth']},
+ urgent:{name:'Urgent',note:'Everything is due now: soon becomes immediately, tomorrow becomes today, key words go in caps, with alarm-bell openers and closers.',
+  ai:'urgent and time-critical, demanding immediate action',ex:1,rm:'hedge,soft,polite',
+  L:[TB([["later","now"],["tomorrow","today"],["next week","this week"],["next month","this week"],["soon","immediately"],["when you can","immediately"],["when you have time","immediately"],["whenever","immediately"],["no rush","time-sensitive"],["eventually","immediately"],["sometime","today"],["at some point","today"],["as soon as possible","immediately"],["as soon as","the moment"],["I need","I urgently need"],["we need","we urgently need"],["important","critical"],["problem","critical issue"],["issue","critical issue"],["deadline","hard deadline"],["quickly","right now"],["fast","right now"],["should","must"],["could","must"],["might","will"],["please","immediately"],["Friday","TODAY"],["week","day"],["days","hours"],["day","hour"],["asap","IMMEDIATELY"],["request","demand"],["update","status update"]]),
+   BANG,TRX(/\b(?:urgent|urgently|immediately|now|today|critical|deadline|asap|must|hours|hour)\b/gi,m=>m.toUpperCase())],
+  fit:z=>/\b(?:need|must|should|deadline|week|day|soon|later|tomorrow|friday|monday|report|send|review|call)\b/i.test(z)?2:0,
+  pre:['URGENT: ','Action required: ','Immediate attention needed: ','Time-sensitive: ','Drop everything: ','Priority one: ','ALERT: '],
+  post:[' Respond immediately.',' Time is critical.',' Do not delay.',' This cannot wait.',' Reply as soon as you see this.',' Deadline is today.',' Every minute counts.'],
+  preQ:['URGENT QUESTION: ','Quick, '],postQ:[' Answer NOW.',' Reply immediately.'],mid:['right now','immediately']},
+ apologetic:{name:'Apologetic',note:'Sorry for everything: apologetic openers, "I\'m sorry, but" before requests and refusals, soft verbs and pleading closers.',
+  ai:'very apologetic, constantly saying sorry',ex:0,rm:'excl,caps',
+  L:[TB([["I need","I'm sorry to ask, but I need"],["I want","I'm sorry, but I want"],["can you","I'm sorry to ask, but could you"],["could you","I'm sorry to ask, but could you"],["I can't","I'm sorry, I can't"],["I cannot","I'm so sorry, I cannot"],["I won't","I'm sorry, I won't"],["I don't","I'm afraid I don't"],["I didn't","sorry, I didn't"],["problem","trouble"],["I think","I could be wrong, but I think"],["you should","if I may, you might"],["we should","I'm sorry, but maybe we should"],["I disagree","I'm so sorry, but I disagree"],["no","I'm sorry, no"],["thanks","thank you, and sorry again"],["late","terribly late"],["mistake","terrible mistake"]]),
+   TRX(/\b(?:I|we) (?:am|are|was|were) (?:late|wrong|unable|not able|behind|slow)\b/gi,m=>m+', and I am so sorry')],
+  pre:['Sorry to bother you, ',"I'm so sorry, but ",'Apologies in advance, ',"I hate to ask, but ",'Forgive me, ','Sorry, ',"I'm sorry if this is a bad time, but "],
+  post:[' Sorry again.',' I really apologize.',' Sorry for the trouble.',' Please forgive me.',' My apologies.',' I feel terrible about it.',' Sorry, sorry.'],
+  preQ:['Sorry, ','Sorry to ask, but '],postQ:[' Sorry!',' If that is okay?'],mid:['sorry','if that is okay','forgive me']},
+ anxious:{name:'Anxious',note:'Worried and spiraling: what-ifs, catastrophizing, nervous ellipses and "I keep thinking about it" closers. Certainty turns into dread.',
+  ai:'anxious and worried, imagining everything that could go wrong',ex:1,rm:'excl',
+  L:[TB([["will","might"],["is going to","could"],["are going to","could"],["fine","probably fine"],["okay","okay, I think"],["ok","okay, I think"],["sure","not sure"],["certainly","hopefully"],["definitely","hopefully"],["problem","huge problem"],["mistake","terrible mistake"],["late","very late"],["deadline","terrifying deadline"],["test","terrifying test"],["meeting","dreaded meeting"],["tomorrow","tomorrow (already dreading it)"],["maybe","what if"],["could","could possibly"],["safe","safe, I hope"],["wrong","terribly wrong"],["fail","fail completely"],["goes well","goes well, hopefully"],["no big deal","a big deal, honestly"]]),
+   TRX(/(\p{L}{3,})\.(?=\s|$)/gu,(m,a)=>TXR()<.3?a+'...':m),TRX(/\b(?:I|we) (?:will|can)\b/g,m=>m.replace(/will|can/,'might'))],
+  pre:['What if ','I keep wondering whether ','Oh no, ',"I can't stop thinking that ",'Um, ','I just have a bad feeling that ','Is it okay that '],
+  post:[' What if it goes wrong?',' I keep thinking about it.',' I am so worried.',' Is that okay?',' I hope it works out.',' I can hardly sleep.',' Everything could fall apart.',' Please tell me it is fine.'],
+  preQ:['Sorry, but ','Wait, ','Okay, but '],postQ:[' I need to know.',' Sorry for asking again.'],mid:['um','I think','I hope','sorry']},
+ angry:{name:'Angry',note:'Irritated and loud: shouts the key words, hardens mild words (annoying > outrageous), swaps periods for exclamation marks and adds seething openers and closers.',
+  ai:'angry and irritated, shouting key words with strong language (no profanity)',ex:1,fn:shout(CAPSW,.9),rm:'hedge,soft,polite,sorry',
+  L:[TB([["annoying","outrageous"],["bad","unacceptable"],["problem","ridiculous problem"],["mistake","stupid mistake"],["slow","painfully slow"],["late","inexcusably late"],["wrong","completely wrong"],["unfair","outrageous"],["rude","insulting"],["disappointing","infuriating"],["frustrating","infuriating"],["upset","furious"],["mad","livid"],["angry","furious"],["tired of","sick of"],["again","AGAIN"],["not working","broken, AGAIN"],["I asked","I ASKED"],["I said","I SAID"],["I told","I TOLD"],["please","for once"],["can you","why can't you"],["could you","why can't you"],["maybe","no"]]),
+   BANG,TRX(/!(?!!)/g,()=>TXR()<.4?'!!':'!'),TRX(/\b(?:never|always|every|nothing)\b/gi,m=>m.toUpperCase())],
+  pre:['Unbelievable. ','Seriously? ',"I can't believe this. ",'Enough. ','Are you kidding me? ',"I'm done. ",'This is ridiculous. '],
+  post:[' Unacceptable!',' I am sick of this!',' Fix it. NOW.',' How hard can it be?',' Unbelievable!',' This is the LAST time.',' I mean it!',' Pathetic.'],
+  preQ:['Seriously, ','What on earth: '],postQ:[' Well?!',' ANSWER me.'],mid:['honestly','for the hundredth time','seriously']},
+ heartfelt:{name:'Heartfelt',note:'Sincere and emotional: "from the bottom of my heart", deeper feeling words, gentle pauses and closers that mean it.',
+  ai:'heartfelt, sincere and deeply emotional',ex:1,rm:'caps,intj,emoji,adv',
+  L:[TB([["thanks","from the bottom of my heart, thank you"],["thank you","from the bottom of my heart, thank you"],["love","deeply love"],["like","truly care about"],["miss","deeply miss"],["happy","moved"],["glad","deeply grateful"],["sad","heartbroken"],["proud","so proud"],["sorry","truly sorry"],["friend","dear friend"],["friends","dear friends"],["family","family, who mean the world to me"],["help","kindness"],["good","truly good"],["great","truly wonderful"],["remember","hold dear"],["important","deeply important"],["care","care deeply"],["hope","hope with all my heart"],["wish","wish with all my heart"]]),
+   TB([["very","deeply"],["really","truly"],["a lot","so very much"],["so much","more than words can say"]]),
+   TRX(/(\p{L}{3,})\.(?=\s|$)/gu,(m,a)=>TXR()<.15?a+'...':m)],
+  pre:['Truly, ','From the heart, ','I want you to know that ','Honestly, ','If I am being completely sincere, ','It means so much that '],
+  post:[' I mean that sincerely.',' It means the world to me.',' I will never forget it.',' My heart is full.',' That is the truth.',' Thank you for being you.',' I carry that with me.'],
+  mid:['truly','honestly','deep down']},
+ grateful:{name:'Grateful',note:'Thankful for everything: appreciation openers, "I really appreciate", "thanks to you" and thank-yous at the end.',
+  ai:'very grateful and appreciative, thanking everyone',ex:1,rm:'caps,emoji',
+  L:[TB([["help","generous help"],["helped","so generously helped"],["support","kind support"],["time","precious time"],["advice","valuable advice"],["work","hard work"],["effort","tremendous effort"],["done","accomplished"],["thanks","thank you so much"],["thank you","thank you so much"],["good","wonderful"],["gift","thoughtful gift"],["invite","kind invitation"],["invitation","kind invitation"]]),
+   TRX(/\bI (?:like|love|enjoy|value)\b/g,m=>m.replace(/like|love|enjoy|value/,'truly appreciate'))],
+  pre:['I am so grateful that ','Thanks to you, ','I really appreciate that ','I just want to say thank you, because ','It is a blessing that ','I cannot thank you enough, because '],
+  post:[' Thank you so much.',' I am truly grateful.',' I appreciate you more than you know.',' Thank you for everything.',' With sincere thanks.',' I owe you one.',' Many thanks again.'],
+  mid:[]},
+ affectionate:{name:'Affectionate',note:'Warm terms of endearment (dear, my friend, sweetheart), tender words and loving sign-offs.',
+  ai:'affectionate and tender, with warm terms of endearment',co:1,rm:'caps,sup',
+  L:[TB([["hello","hello, dear"],["hi","hi, sweetheart"],["hey","hey, love"],["good morning","good morning, sunshine"],["good night","sleep tight, darling"],["friend","dear friend"],["friends","dear friends"],["kid","little sweetheart"],["kids","little ones"],["child","dear child"],["children","dear little ones"],["baby","sweet baby"],["thanks","thank you, my dear"],["thank you","thank you, darling"],["yes","yes, my dear"],["no","oh no, dear"],["good","lovely"],["nice","so lovely"],["cute","adorable"],["miss","miss so much"],["love","adore"],["house","cozy home"],["home","cozy home"]]),
+   TRX(/(\p{L}{3,})\.(?=\s|$)/gu,(m,a)=>TXR()<.12?a+', dear.':m)],
+  pre:['Oh, sweetheart, ','Darling, ','My dear, ','Listen, my love, ','Come here, ','Sweet one, '],
+  post:[' Love you lots.',' Take care of yourself, dear.',' Sending you a big hug.',' You mean so much to me.',' Always here for you.',' Big hugs.',' Be gentle with yourself.'],
+  mid:['dear','my love','sweetheart']},
+ nostalgic:{name:'Nostalgic',note:'Wistful for the old days: "back in the day", "those were the times", past tense creeping in and a soft glow on everything.',
+  ai:'nostalgic and wistful, longing for the past',ex:1,rm:'excl,caps',
+  L:[TB([["is","used to be"],["are","used to be"],["now","these days"],["today","these days"],["new","modern"],["old","good old"],["friends","old friends"],["friend","old friend"],["summer","long golden summer"],["childhood","golden childhood"],["school","old school days"],["music","the music of those days"],["house","old house"],["home","old home"],["street","old street"],["town","old hometown"],["kids","kids back then"],["remember","remember fondly"],["used to","used to, back then,"],["simple","simple, honest"],["better","better back then"],["miss","miss dearly"],["sunset","golden sunset"],["photos","faded photographs"],["photo","faded photograph"]]),
+   TRX(/(\p{L}{3,})\.(?=\s|$)/gu,(m,a)=>TXR()<.2?a+'...':m)],
+  pre:['Back in the day, ','I remember when ','Those were the days: ','Looking back, ','It feels like only yesterday that ','Funny how ','Once upon a time, '],
+  post:[' Those were the days.',' I miss it.',' Time flies, does it not.',' How things have changed.',' We did not know how good we had it.',' It was a simpler time.',' Where did the years go?'],
+  mid:['back then','in those days','as I remember it']},
+ dramatic:{name:'Dramatic',note:'Everything is a catastrophe or a triumph: hyperbole, long pauses..., "literally the end of the world" and theatrical declarations.',
+  ai:'extremely dramatic and over the top, treating everything as a life-or-death event',ex:1,rm:'hedge,soft',
+  L:[TB([["bad","catastrophic"],["good","glorious"],["great","legendary"],["problem","catastrophe"],["issue","crisis"],["mistake","tragic error"],["late","hopelessly late"],["tired","utterly drained"],["hungry","starving"],["cold","freezing to death"],["hot","scorching"],["funny","hilarious beyond words"],["sad","devastated"],["happy","ecstatic"],["angry","livid"],["scared","terrified"],["difficult","impossible"],["hard","impossible"],["easy","laughably easy"],["boring","soul-crushing"],["loved","worshipped"],["love","adore"],["hate","despise"],["never","NEVER"],["always","for all eternity"],["everything","everything"],["nothing","absolutely nothing"],["died","perished"],["end","tragic end"],["very","unbelievably"],["really","desperately"],["fine","barely survivable"],["okay","barely survivable"]]),
+   TRX(/(\p{L}{3,})\.(?=\s|$)/gu,(m,a)=>TXR()<.35?a+'...':m),TRX(/!(?!!)/g,()=>'!!')],
+  pre:['Oh, the horror! ','Gasp! ','I cannot even. ','Behold! ','This is it. ','Alas, ','Mark this moment: '],
+  post:[' The end.',' I will never recover.',' Hold me.',' Let the record show.',' Tell my story.',' Fin.',' Nothing will ever be the same.',' The world will never know.'],
+  preQ:['Why, oh why, ','Tell me, '],postQ:[' WHY?!',' I beg you.'],mid:['dramatically','tragically','alas']},
+ empathetic:{name:'Empathetic',note:'Acknowledges feelings first: "that sounds really hard", "I hear you", reflects emotions before moving on and softens advice into support.',
+  ai:'empathetic and compassionate, acknowledging feelings',ex:1,rm:'caps,emoji',
+  L:[TB([["you should","it might help to"],["you need to","it might help to"],["you must","it could be worth trying to"],["calm down","take a breath"],["don't worry","it makes sense that you are worried"],["stop","pause"],["get over it","take the time you need"],["whatever","I understand"],["problem","difficulty"],["difficult","really hard"],["hard","really hard"],["sad","heavy"],["upset","hurting"],["angry","frustrated, and that is valid,"],["stress","stress you are carrying"],["worried","worried, which is understandable,"],["tired","worn out"],["wrong","off"],["bad","painful"],["fail","struggle"],["failed","struggled"],["mistake","understandable misstep"]]),
+   TRX(/\bI(?: do not| don't) (?:know|understand)\b/gi,m=>m+', but I am here')],
+  fit:z=>/\b(?:sad|hard|difficult|worried|stress|tired|upset|angry|lost|lonely|failed|wrong|bad|problem|hurt|scared|afraid|alone)\b/i.test(z)?2:0,
+  pre:['I hear you. ','That sounds like a lot. ','Let me say this first: ','I want you to know something: ','First, take a breath. '],
+  post:[' You are not alone.',' Your feelings are valid.',' Be gentle with yourself.',' I am here for you.',' That makes complete sense.',' Take all the time you need.',' You are doing your best.'],
+  mid:['understandably','I can see why','and that is okay']},
+ reassuring:{name:'Reassuring',note:'Calm and steady: "don\'t worry", "it\'s going to be fine", one step at a time. Turns alarm into manageable pieces.',
+  ai:'calm and reassuring, easing worries',ex:0,rm:'caps,excl,emoji',
+  L:[TB([["problem","small bump"],["disaster","setback"],["crisis","situation"],["emergency","situation"],["terrible","not ideal"],["awful","not ideal"],["panic","worry"],["urgent","important, but manageable"],["impossible","tricky"],["failed","did not go as planned"],["fail","miss the mark"],["worst","not great"],["scary","unfamiliar"],["dangerous","something to be careful with"],["hard","doable with time"],["difficult","doable with time"],["huge","big, but manageable"],["serious","something we can handle"],["wrong","a bit off"],["mistake","easy-to-fix mistake"]]),
+   TRX(/\b(?:will|would) (?:fail|break|ruin|fall apart)\b/gi,()=>'will be okay')],
+  fit:z=>/\b(?:problem|worry|fail|wrong|hard|difficult|scary|afraid|urgent|late|mistake|broke|stress|panic|deadline)\b/i.test(z)?2:0,
+  pre:["Don't worry, ",'Take a breath. ','It is going to be okay: ','Relax, ','Here is the good news: ','No need to panic, ','Easy does it. '],
+  post:[" It's going to be fine."," We'll get through this."," One step at a time.",' There is no rush.',' You have got this.',' Everything is under control.',' Nothing here is permanent.',' Take it slow.'],
+  mid:['calmly','one step at a time','no rush']},
+ encouraging:{name:'Encouraging',note:'Cheers you on: praises effort, turns problems into progress and ends with "you\'ve got this". Turns "failed" into "learned".',
+  ai:'encouraging and supportive, cheering the reader on',co:1,rm:'caps,sup',
+  L:[TB([["failed","learned a lot"],["fail","learn"],["failure","a step toward success"],["mistake","great learning moment"],["problem","challenge you can handle"],["difficult","challenging, in a good way"],["hard","worth the effort"],["try","give it a go"],["can't","can't yet"],["cannot","cannot yet"],["impossible","a stretch goal"],["practice","practice (that is how you grow)"],["improve","keep improving"],["work","effort"],["finished","accomplished"],["done","accomplished"],["start","take the first step"],["begin","take the first step"],["progress","great progress"],["good","great"],["great","fantastic"],["better","stronger"]]),
+   BANG,TRX(/\b(?:I|we|you) (?:can't|cannot)\b(?! yet)/gi,m=>m+' yet')],
+  pre:['Good for you: ','Great job on this: ','You can do this: ','Keep going: ','Here is the thing: ',"I'm proud of you: ",'You are closer than you think: '],
+  post:[" You've got this!",' Keep going!',' Proud of you!',' Every step counts!',' Believe in yourself!',' You are doing great!',' I believe in you!'],
+  preQ:['Great question: ','Good thinking: '],postQ:[' Keep asking!',' You are on the right track!'],mid:['and that is great','keep going','you can do it']},
+ confident:{name:'Confident',note:'Strips hedges and doubt (maybe, I think, I will try), swaps tentative verbs for firm ones and adds assured openers and closers.',cap:1,
+  ai:'confident and assertive, with no hedging or doubt',ex:1,rm:'hedge,opin,sorry,intj',
+  L:[TB([["I'll try to","I will"],["I will try to","I will"],["I'm trying to","I am going to"],["I am trying to","I am going to"],["I hope to","I will"],["I hope I can","I will"],["I can try","I will"],["we'll try to","we will"],["we will try to","we will"],["we should be able to","we will"],["should be able to","will"],["I hope","I know"],["seems to be","is"],["appears to be","is"],["might","will"],["probably","definitely"],["could","will"],["would like to","will"],["want to","will"],["a little bit","slightly"],["a bit","slightly"],["a little","slightly"],["I'm not sure","I know"],["I am not sure","I know"],["I don't know","I will find out"],["I can't","I will"],["not sure","certain"],["unsure","certain"]]),
+   TRX(/\b(I|we) can(?![\w'\u2019])/g,(m,a)=>a+' will'),TB([["good","excellent"],["decent","strong"],["fine","excellent"],["okay","solid"],["ok","solid"]]),SOFTEN_BANG],
+  pre:['Make no mistake: ','Without question, ','Rest assured, ','The fact is, ','Clearly, ','Absolutely. ','I know that '],
+  post:[' Count on it.',' No doubt about it.'," That's a guarantee.",' Mark my words.',' It will happen.',' I have no doubt.',' Consider it done.'],
+  mid:['without doubt','clearly','make no mistake']},
+ hesitant:{name:'Hesitant',note:'Unsure and apologetic: adds hedges (I think, maybe, sort of), swaps firm verbs for tentative ones, stumbles with "um" and trails off with "I guess".',
+  ai:'hesitant and tentative, full of hedges and small apologies',ex:1,rm:'excl,caps,sup',
+  L:[TB([["I will","I'll try to"],["we will","we'll try to"],["will","might"],["must","might need to"],["always","usually"],["never","hardly ever"],["definitely","probably"],["certainly","probably"],["obviously","I guess"],["I know","I think"],["is","might be"],["are","might be"],["is going to","might"],["need to","maybe need to"],["want to","kind of want to"],["I want","I kind of want"],["is","is, I think,"]]),
+   TRX(/\b(I|we|you|they|he|she|it)\s+(can|should|could)\b/g,(m,a,b)=>a+' '+b+' maybe'),
+   TRX(/\b(it|this|that) (is|was)\b(?! (?:not|sort|kind|a little))/gi,(m,a,b)=>a+' '+b+' '+['sort of','kind of','maybe'][Math.floor(TXR()*3)]),
+   TB([["very","kind of"],["really","pretty"],["extremely","fairly"],["absolutely","maybe"],["completely","mostly"],["totally","mostly"]])],
+  pre:['I think ','Maybe ','I guess ','Sorry, but ','Um, ','Not sure, but ','I could be wrong, but ','Well, '],
+  post:['~, I guess.','~, maybe?',"~, if that's okay.",'~, sorry.','~, or something.','~, I think.','~... I don\'t know.','~, probably.'],
+  preQ:['Um, ','Sorry, ','I was wondering, '],postQ:[' Sorry?',' If that is okay?'],mid:['um','uh','I think','maybe','sort of']},
+ sarcastic:{name:'Sarcastic',note:'Dry sarcasm: puts the positive words in scare quotes, agrees too enthusiastically, trails off with "...", and adds eye-rolling openers and closers.',
+  ai:'dripping with sarcasm, saying the opposite of what is meant',ex:1,
+  L:[TB([["of course","oh, of course"],["thanks","thanks a million"],["thank you","thank you so very much"],["sure","oh, sure"],["obviously","obviously"],["right","oh, absolutely right"],["clearly","clearly"],["wonderful","absolutely wonderful"],["I love","I just love"],["I like","I just adore"],["I can't wait","I can barely contain myself"],["interesting","riveting"],["fine","oh, just fine"],["problem","tiny little problem"],["great idea","truly groundbreaking idea"],["good idea","truly brilliant idea"],["genius","pure genius"],["love","so love"]]),
+   TRX(/\b(?:great|good|wonderful|amazing|fantastic|perfect|brilliant|genius|smart|nice|awesome|helpful|fun|easy|obvious|clever|reliable|professional)\b/gi,m=>'\u201C'+m+'\u201D'),
+   TRX(/(\p{L}{2,}['\u2019)]*)\.(?=\s|$)/gu,(m,a)=>TXR()<.25&&!/^(?:etc|vs|eg|ie|dr|mr|mrs|ms)$/i.test(a)?a+'...':m),
+   TRX(/\b(?:again|late|broken|failed|forgot|delayed|cancelled)\b/gi,m=>m+' (shocking)')],
+  pre:['Oh, sure. ','Oh great, ','Wow, ','Because obviously, ','Ah yes, ','Shocking: ','Clearly, ','Oh, what a surprise: '],
+  post:[' Truly riveting.',' Wow, who knew.',' Thrilling.',' What a surprise.',"  I'm absolutely thrilled.",' Groundbreaking stuff.',' Never saw that coming.',' How original.',' Just what we needed.'],
+  preQ:['Oh, do tell: ','Really? ','Oh, because '],postQ:[' Shocking, I know.',' Take your time.'],mid:['obviously','shockingly','of course']},
+ optimistic:{name:'Optimistic',note:'Looks on the bright side: positive words stay, negative ones flip (problem > opportunity, failure > lesson) and the closers are full of hope.',
+  ai:'optimistic and upbeat, always looking at the bright side',val:1,vl:.9,ex:0,rm:'caps',
+  L:[TB([["but","and"],["unfortunately","fortunately"],["can't","can soon"],["cannot","will soon be able to"],["won't","will"],["hard","a good challenge"],["wait","look forward to"],["hope","trust"],["might","will"],["maybe","most likely"],["probably","surely"],["fine","great"],["okay","great"],["ok","great"],["better","even better"],["fixed","solved"],["later","soon"]]),BANG],
+  pre:['Good news: ','The best part is that ','On the bright side, ','Look at it this way: ','Wonderfully, ','Here is the upside: ','Happily, '],
+  post:[' Things are looking up!',' The best is yet to come.',' What a great opportunity!',' It all works out in the end.',' Bright days ahead!',' Onward and upward!',' I have a good feeling about this.'],
+  mid:['happily','luckily','thankfully']},
+ pessimistic:{name:'Pessimistic',note:'Expects the worst: positive words flip or vanish (great > dreadful, win > lose), nothing ever works and the closers are gloom.',
+  ai:'pessimistic and gloomy, expecting the worst',val:-1,vl:.9,ex:0,rm:'excl,caps',
+  L:[TB([["hope","doubt"],["hopefully","unfortunately"],["maybe","probably not"],["soon","eventually, if ever"],["better","worse"],["fix","patch up"],["fixed","patched up"],["plan","doomed plan"],["chance","slim chance"],["try","try, uselessly,"],["tomorrow","tomorrow, if we make it"],["future","bleak future"],["again","once more"]]),
+   TRX(/\b(I|we|you|they|he|she|it)\s+(can|will)\b/g,(m,a,b)=>a+' probably '+(b==='can'?"can't":"won't")),
+   TRX(/(\p{L}{3,})\.(?=\s|$)/gu,(m,a)=>TXR()<.15?a+'...':m)],
+  pre:['Sadly, ','Of course, ','Naturally, ','It figures: ','Predictably, ','No surprise, ','Unfortunately, '],
+  post:[' It will not last.',' We are doomed.',' It was never going to work.',' Just wait.',' It always ends this way.',' Do not get your hopes up.',' It gets worse.'],
+  mid:['sadly','unfortunately','predictably']},
+ skeptical:{name:'Skeptical',note:'Doubts everything: "allegedly", "supposedly", scare quotes around claims, "I\'ll believe it when I see it" and raised-eyebrow closers.',
+  ai:'skeptical and doubtful, questioning every claim',ex:1,rm:'excl,caps,hype',
+  L:[TB([["proves","supposedly proves"],["proved","supposedly proved"],["shows","allegedly shows"],["showed","allegedly showed"],["says","claims"],["said","claimed"],["says that","claims that"],["announced","claimed"],["found","reportedly found"],["discovered","claimed to discover"],["guarantee","promise"],["guaranteed","supposedly guaranteed"],["works","is said to work"],["worked","reportedly worked"],["experts","so-called experts"],["expert","so-called expert"],["study","single study"],["studies","studies of unknown quality"],["facts","claimed facts"],["fact","claimed fact"],["truth","alleged truth"],["true","supposedly true"],["real","allegedly real"],["natural","allegedly natural"],["miracle","so-called miracle"],["revolutionary","self-described revolutionary"],["best","self-proclaimed best"],["free","allegedly free"],["easy","supposedly easy"],["secret","supposed secret"],["everyone knows","somebody claims"],["everybody knows","somebody claims"],["obviously","allegedly"],["clearly","allegedly"],["definitely","supposedly"]]),
+   TRX(/\b(?:new|proven|official|natural|authentic|certified|verified|exclusive|innovative)\b/gi,m=>'\u201C'+m+'\u201D')],
+  fit:z=>/\b(?:proves?|shows?|says?|claims?|study|studies|experts?|best|guarantee|works?|true|fact|truth|miracle|free|secret)\b/i.test(z)?2:0,
+  pre:['Allegedly, ','Supposedly, ','Apparently, ','Or so they say: ','Somebody claims that ','The official story is that '],
+  post:[" I'll believe it when I see it.",' Citation needed.',' Sources not provided.',' We shall see.',' Funny how that works out.',' If you believe that.',' Sure it does.'],
+  preQ:['Really, ','And yet, ','Allegedly, '],postQ:[' Prove it.',' Says who?'],mid:['allegedly','supposedly','apparently']},
+ condescending:{name:'Condescending',note:'Patronizing: "as I already explained", "simply", "obviously", slow-and-clear explanations and the pat on the head.',
+  ai:'condescending and patronizing, talking down to the reader',ex:1,rm:'sorry,excl',
+  L:[TB([["easy","simple, even for you"],["simple","simple, really"],["basic","very basic"],["obvious","painfully obvious"],["obviously","obviously"],["understand","understand (it is not complicated)"],["explain","explain slowly"],["you know","as you may know"],["you can","you can, if you try"],["you should","you should, as I said,"],["you need to","you will need to"],["good job","good effort, sweetie"],["nice try","cute attempt"],["thanks","thanks, I suppose"],["correct","correct, for once"],["right","right, surprisingly"],["I think","I think, and I am right,"],["learn","finally learn"],["try","try to keep up and"],["hard","hard for you"],["difficult","difficult for you"]]),
+   ],
+  pre:['As I already explained, ','Let me make this simple for you: ','Obviously, ','Well, actually, ','Try to keep up: ','To be clear, ','As anyone would know, ','Slowly now: '],
+  post:[' Do try to keep up.',' Is that clear enough?',' Simple, really.',' I will say it again if needed.',' Write that down.',' Any questions? Probably not.',' Bless your heart.',' There, was that so hard?'],
+  preQ:['Let me ask slowly: ','Think carefully now: '],postQ:[' Take your time.',' Think about it.'],mid:['obviously','as I said','of course']},
+ humble:{name:'Humble',note:'Downplays everything: "just", "a little", "I was lucky", credit goes to others and achievements shrink to small things.',
+  ai:'humble and modest, downplaying achievements and crediting others',ex:1,rm:'sup,excl,caps,hype',
+  L:[TB([["I won","I was lucky enough to win"],["I achieved","I was fortunate to achieve"],["I built","I just helped put together"],["I made","I just helped make"],["I created","I just helped create"],["I led","I just helped coordinate"],["I wrote","I just put down"],["I did","I just did"],["I invented","I just stumbled on"],["I discovered","I happened to find"],["I know","I only know a little"],["I'm an expert","I'm still learning"],["I am an expert","I am still learning"],["expert","beginner"],["best","pretty good"],["great","decent"],["amazing","okay"],["huge success","small win"],["success","small win"],["award","a very kind award"],["prize","a very kind prize"],["my idea","a small idea"],["my team","my wonderful team"],["I","I"],["famous","a little known"],["proud","grateful"],["skilled","still learning"],["talented","lucky"]]),
+   TRX(/\bI (?:am|was) (?:great|the best|amazing|brilliant|a genius)\b/gi,m=>m.replace(/great|the best|amazing|brilliant|a genius/,'just lucky'))],
+  pre:['Honestly, ','It was nothing, really: ','I was just lucky that ','Credit goes to others, but ','I am only a beginner, but ','To be fair, ','It was a team effort: '],
+  post:[' Really, it was nothing.',' I was just lucky.',' The credit belongs to others.',' I still have a lot to learn.',' It was a team effort.',' I do not deserve the praise.',' Anyone could have done it.'],
+  mid:['honestly','just','a little']},
+ boastful:{name:'Boastful',note:'Brags: superlatives everywhere, "I" at the center, "obviously I was the best", false modesty and a mic-drop ending.',
+  ai:'boastful and arrogant, bragging constantly',ex:1,rm:'hedge,sorry,soft,opin',
+  L:[TB([["good","the best"],["great","the greatest"],["nice","legendary"],["fine","flawless"],["okay","exceptional"],["ok","exceptional"],["I did","I crushed it, as usual,"],["I made","I masterfully made"],["I built","I single-handedly built"],["I won","I won, obviously"],["I wrote","I brilliantly wrote"],["I helped","I carried"],["we won","we won, thanks to me"],["we did","we did, because of me"],["I think","I know"],["I believe","I know"],["I know","I know better than anyone"],["expert","the leading expert"],["smart","a genius"],["fast","faster than anyone"],["strong","unbeatable"],["successful","wildly successful"],["famous","world famous"],["rich","filthy rich"],["lucky","naturally gifted"],["won","dominated"],["won't","can't possibly"],["I can","I can, effortlessly,"],["I am","I am, obviously,"],["I'm","I'm, obviously,"]]),
+   TRX(/\b(?:I|me|my)\b/g,m=>m),BANG],
+  fit:z=>/\b(?:I|my|we|our|me)\b/.test(z)?2:0,
+  pre:['Obviously, ','Let me be honest: ','As the best in the room, ','Not to brag, but ','Naturally, ','Everyone knows that ','Frankly, I am amazing, and '],
+  post:[' Obviously.',' You are welcome.',' That is just how I operate.',' Mic drop.',' Take notes.',' Some of us are just built different.',' Try to keep up.',' I make it look easy.'],
+  mid:['obviously','naturally','of course']},
+ defensive:{name:'Defensive',note:'Prickly and justifying: "I never said that", "to be fair", "it wasn\'t my fault", turning every statement into a case for the defense.',
+  ai:'defensive and justifying, constantly explaining and denying fault',ex:1,rm:'sorry,caps',
+  L:[TB([["I made a mistake","it was not entirely my fault"],["I was wrong","I was only partly wrong"],["I forgot","I was never told"],["I'm sorry","I'm sorry, but"],["I am sorry","I am sorry, but"],["I didn't","I technically didn't"],["I did not","I technically did not"],["I did","I did, for a perfectly good reason,"],["I was late","I was late, but there was traffic"],["I said","I said, and I stand by it,"],["you said","you said, and that is not what I meant"],["you think","you assume"],["you always","you act like I always"],["you never","you act like I never"],["blame","blame me"],["fault","fault, for the record"],["mistake","understandable mistake"],["wrong","wrong, in your opinion"],["why","why exactly"]]),
+   sstart('you',m=>'Well, you ')],
+  pre:["In my defense, ",'To be fair, ',"That's not what I said. ",'Let me explain: ','Hold on, ','For the record, ','I never said that, but ','Before you judge, '],
+  post:[" That's all I'm saying."," I didn't do anything wrong.",' It was not my fault.',' Why are you looking at me?',' I had my reasons.',' Check the facts.',' You are twisting my words.',' Anyone would have done the same.'],
+  preQ:['Excuse me? ','Wait. ','Hold on. '],postQ:[' Why am I the one being asked?',' Be honest.'],mid:['honestly','to be fair','in my defense']},
+ dismissive:{name:'Dismissive',note:'Bored and unimpressed: shrugs at everything, downgrades enthusiasm to "fine, I guess", drops the capitals and punctuation and adds "whatever".',cap:0,
+  ai:'dismissive and uninterested, shrugging everything off',ex:0,rm:'excl,hype,intj,caps,lc',
+  L:[TB([["amazing","fine"],["awesome","fine"],["fantastic","fine"],["wonderful","fine"],["great","fine"],["love","tolerate"],["excited","whatever"],["important","not that important"],["urgent","not urgent"],["problem","thing"],["issue","thing"],["serious","not serious"],["crisis","thing"],["exciting","meh"],["interesting","meh"],["really","kind of"],["very","somewhat"],["special","regular"],["surprising","meh"],["shocking","meh"],["big deal","no big deal"],["need","kind of need"],["please","if you must"],["thanks","k thanks"],["thank you","k thanks"]]),
+   TRX(/(\p{L}{3,})\.(?=\s|$)/gu,(m,a)=>TXR()<.3?a+'...':m)],
+  pre:['whatever, ','sure, ','okay, ','meh, ','if you say so, ','right, '],
+  post:[' whatever.',' not that it matters.',' anyway.',' i guess.',' if you care.',' moving on.',' sure.',' good for you.'],
+  preQ:['ugh, ','so, ','okay but '],postQ:[' not that i care.',' whatever.'],mid:['whatever','i guess','anyway']},
+ curious:{name:'Curious',note:'Wide-eyed and inquisitive: wonders aloud, turns statements into open questions and "I wonder why" asides, delighted by details.',
+  ai:'curious and inquisitive, wondering about everything and asking questions',ex:1,rm:'caps,sup',
+  L:[TB([["is","might be"],["are","might be"],["because","maybe because"],["I know","I wonder"],["I think","I wonder if"],["I believe","I wonder whether"],["the reason is","I wonder if the reason is"],["interesting","fascinating"],["weird","curious"],["strange","curious"],["odd","intriguing"],["mystery","wonderful mystery"],["secret","intriguing secret"],["new","intriguing new"],["discover","discover, excitedly,"],["found","found, to my delight,"],["learn","learn"],["how","how exactly"],["why","why, I wonder,"]]),
+   TRX(/(\p{L}{3,})\.(?=\s|$)/gu,(m,a)=>TXR()<.15?a+', or so it seems.':m)],
+  pre:['I wonder why ','Fascinating: ','Isn\'t it curious that ','Hmm, I wonder whether ','How interesting that ','What if ','Ooh, '],
+  post:[' I wonder why that is.',' How does that even work?',' Tell me more!',' What else is hidden in there?',' I need to know more.',' Now I am curious.',' I could look into that forever.'],
+  preQ:['Hmm, and ','Wait, so ','I am curious, '],postQ:[' I really want to know.',' Do tell!'],mid:['I wonder','curiously','fascinatingly']},
+ playful:{name:'Playful',note:'Cheeky and light: teasing words, giggles, winks and silly intensifiers (ridiculously, mildly catastrophic) with bouncy openers.',
+  ai:'playful and cheeky, with teasing and light humor',co:1,lad:'casual',rm:'caps',
+  L:[TB([["very","ridiculously"],["really","wildly"],["big","gigantic"],["small","teeny"],["good","splendid"],["bad","mildly catastrophic"],["fun","a total riot"],["boring","yawn-worthy"],["friend","partner in crime"],["friends","partners in crime"],["idea","brilliant little idea"],["plan","master plan"],["mistake","oopsie"],["problem","teensy problem"],["tired","pooped"],["happy","over the moon"],["funny","hilarious"],["silly","delightfully silly"],["weird","delightfully weird"],["food","yummies"],["eat","nibble"],["sleep","snooze"],["nap","snooze"]]),
+   TRX(/(\p{L}{3,})\.(?=\s|$)/gu,(m,a)=>TXR()<.2?a+'! ;)':m),TRX(/\b(?:hi|hello)\b/gi,m=>m+' hello')],
+  pre:['Ooh, ','Guess what, ','Psst, ','Ta-da! ','Fun fact: ','Plot twist: ','Alright, alright, '],
+  post:[' Hehe.',' Just kidding. Or am I?',' *wink*',' Tee hee.',' Gotcha!',' Ta-da!',' Wheee!',' Bonus points if you laughed.'],
+  preQ:['Ooh, tell me: ','Pop quiz: '],postQ:[' No pressure. ;)',' Hehe.'],mid:['hehe','get this','plot twist']},
+ mysterious:{name:'Mysterious',note:'Cryptic and hushed: ellipses, "they say", hidden meanings, half-answers and a shadow over every sentence.',
+  ai:'mysterious and cryptic, hinting at hidden meanings',ex:1,rm:'excl,caps,int',
+  L:[TB([["is","is said to be"],["are","are said to be"],["was","was, some say,"],["secret","well-kept secret"],["night","darkness"],["dark","shadowed"],["old","ancient"],["house","old house"],["door","locked door"],["letter","sealed letter"],["map","old map"],["key","hidden key"],["I know","I know things"],["nobody","almost nobody"],["everyone","those who know"],["truth","truth they hide"],["answer","answer, hidden"],["answer","answer waiting in the dark"],["tomorrow","when the moon rises"],["later","when the time is right"],["soon","when the signs align"],["strange","unsettling"],["quiet","too quiet"],["silence","unnatural silence"]]),
+   TRX(/(\p{L}{3,})\.(?=\s|$)/gu,(m,a)=>TXR()<.45?a+'...':m)],
+  pre:['They say that ','Some whisper that ','Listen closely: ','Not everything is as it seems: ','Hush. ','It is told that ','In the shadows, '],
+  post:[' Or so they say.',' But that is only part of the story.',' Ask no more.',' Some secrets keep themselves.',' The rest is silence.',' You were not meant to know.',' Time will tell.'],
+  mid:['they say','in the shadows','quietly']}
+});
+/* ---- tone menu: groups in the dropdown ---- */
+const TGROUPS=[
+ ['Register',['formal','casual','simple','business','academic','eloquent','bureaucratic','objective']],
+ ['Manner',['polite','blunt','friendly','diplomatic','commanding','persuasive','cautious','evasive']],
+ ['Emotion',['excited','deadpan','urgent','apologetic','anxious','angry','heartfelt','grateful','affectionate','nostalgic','dramatic','empathetic','reassuring','encouraging']],
+ ['Attitude',['confident','hesitant','sarcastic','optimistic','pessimistic','skeptical','condescending','humble','boastful','defensive','dismissive','curious','playful','mysterious']]];
+TGROUPS.forEach(g=>g[1].forEach(k=>{if(TX[k])TN[k]=TX[k].name}));
+Object.keys(TX).forEach(k=>{if(!TN[k])TN[k]=TX[k].name});
+/* ===== tools.js ===== */
 function cleanup(t,q){const M=mask(t,q);let x=M.t,n=0;
  const c=(re,f)=>{x=x.replace(re,(...a)=>{const o=f(...a);if(o!==a[0])n++;return o})};
  c(/\b([A-Za-z']+)(?:\s+\1\b)+/gi,(m,a)=>a);
@@ -1571,6 +2155,310 @@ TG.Encode.push('urld','htmld','hexd','bind','morsed','asc','uni','brl','caesar')
 TG.Lines.push('sortlen','dupes','single','indent','unindent','quote','wordlines','sents','csv','splitc','dbl','sortw','letters');
 TG.Analyze.push('stats','longw','lenfreq','charfreq','syls','numw','roman','urls','emails','nums','tags','palin','sortl','uniqw');
 TG.Clean=['straight','curly','dashes','zw','noacc','ascii','noemoji','nopunct','nodig','tab2sp'];
+/* ===== size engine v2: candidate edits, ranked by damage per character, picked greedily ===== */
+/* Every possible edit is a span replacement with a "rate" (how much meaning or readability it costs per character it saves or adds).
+   The picker takes the cheapest edits first, charges more for piling edits into one sentence (so the damage spreads out),
+   skips edits that would overshoot the target and never lets two edits overlap. Same text + same seed = same candidates,
+   so moving the slider only adds or removes edits instead of reshuffling the whole text. */
+const SZ_TERM=/[.!?]/;
+const SZ_ABBR=/\b(?:Mr|Mrs|Ms|Dr|Prof|St|vs|etc|Inc|Ltd|Jr|Sr|e\.g|i\.e)\./gi;
+const SZ_STEM=w=>w.replace(/(?:ing|ed|es|s|ly)$/,'');
+const SZ_CONN=/^(?:however|but|so|also|moreover|furthermore|additionally|in addition|first|second|third|next|then|finally|lastly|meanwhile|still|yet|therefore|thus|instead|overall|besides|likewise|otherwise|nevertheless|consequently|similarly|conversely|on the other hand|for example|for instance|in fact|indeed|anyway|after that|afterwards|to begin|to start|in conclusion|to sum|all in all|in the end|ultimately|plus|and|or|because|since|although|though|while|whereas)\b/i;
+const SZ_LISTY=/^[ \t]*(?:[-*\u2022>#]+|\d+[.)])\s/;
+const SZ_IMP=new RegExp('^(?:please\\s+)?(?:'+IMPV+')\\b','i');
+function szSents(x){
+ const ab=x.replace(SZ_ABBR,m=>m.slice(0,-1)+'\uE002'),S=[],re=/([^.!?\n]+)([.!?]+["'\u201D\u2019)\]]*)?/g;let m;
+ while((m=re.exec(ab))){
+  const a=m[1];if(!/\p{L}/u.test(a))continue;
+  const lead=a.match(/^\s*/)[0].length,s=m.index+lead,pe=m.index+m[0].length,b=m[2]||'';
+  const ls=ab.lastIndexOf('\n',s-1)+1;
+  S.push({s,e:pe,pe,pu:b?pe-b.length:pe,b,a:x.slice(s,m.index+a.length),line:ls,listy:SZ_LISTY.test(x.slice(ls,ls+12)),
+   q:/\?/.test(b),term:!!b,words:(a.match(/\p{L}+/gu)||[]).length,imp:0})}
+ return S;
+}
+function szRank(S,x){
+ const n=S.length,toks=S.map(z=>(z.a.toLowerCase().match(/[a-z]{3,}/g)||[]).filter(w=>!STOP.has(w)).map(SZ_STEM));
+ const tf=new Map();toks.forEach(t=>t.forEach(w=>tf.set(w,(tf.get(w)||0)+1)));
+ if(n<2){S.forEach(z=>z.imp=1);return}
+ const sc=S.map((z,i)=>{
+  const t=toks[i];let v=t.reduce((a,w)=>a+1+Math.log(tf.get(w)),0)/Math.pow(t.length+2,.55);
+  const ents=(z.a.match(/(?:^|[^.!?]\s)\p{Lu}\p{L}+/gu)||[]).length+(z.a.match(/\uE000/g)||[]).length;
+  v+=Math.min(2,ents)*.45;
+  if(/\b(?:important|key|main|must|never|always|only|critical|essential|remember|note|warning)\b/i.test(z.a))v+=.5;
+  if(/^(?:for (?:example|instance)|e\.g\.|such as|by the way|anyway|also)\b/i.test(z.a))v-=.5;
+  if(i===0)v+=1.2;if(i===n-1)v+=.4;
+  return v});
+ /* redundancy: a sentence that mostly repeats a stronger one is worth less */
+ const sets=toks.map(t=>new Set(t));
+ for(let i=0;i<n;i++)for(let j=0;j<n;j++){if(i===j||sc[j]<=sc[i]||sets[i].size<3)continue;
+  let c=0;sets[i].forEach(w=>{if(sets[j].has(w))c++});if(c/sets[i].size>.6){sc[i]*=.7;break}}
+ const ord=sc.map((v,i)=>[v,i]).sort((a,b)=>a[0]-b[0]);
+ ord.forEach(([,i],k)=>S[i].imp=n>1?k/(n-1):1);
+ S[0].imp=1;
+}
+const SZ_COMMON=new Set('the a an and or but of to in on at for with from by is are was were be been it this that these those i you he she we they my your his her our their as if so not no do does did have has had will would can could'.split(' '));
+const SZ_SKIP_LY=new Set('only early daily family really july reply supply apply assembly anomaly belly bully butterfly italy friendly lonely lovely likely unlikely lively elderly costly deadly orderly ugly curly holy silly jolly jelly lily monopoly multiply ally fly ply chilly comply rely first slowly'.split(' '));
+/* small phrase tables for shrinking (long wording > short wording; "" = just delete) */
+const SZ_RD=[["each and every","every"],["first and foremost","first"],["null and void","void"],["various different","various"],["completely finished","finished"],["end result","result"],["final outcome","outcome"],["past history","history"],["past experience","experience"],["free gift","gift"],["future plans","plans"],["advance planning","planning"],["close proximity","proximity"],["absolutely essential","essential"],["basic fundamentals","fundamentals"],["join together","join"],["merge together","merge"],["repeat again","repeat"],["revert back","revert"],["return back","return"],["unexpected surprise","surprise"],["added bonus","bonus"],["reason why","reason"],["whether or not","whether"],["off of","off"],["all of the","all the"],["both of the","both"],["the reason is because","because"],["in my personal opinion","in my opinion"],["a total of",""],["completely eliminate","eliminate"],["very unique","unique"],["most unique","unique"],["exactly the same","the same"],["the exact same","the same"],["same exact","same"],["gather together","gather"],["mix together","mix"],["combine together","combine"],["connect together","connect"],["small in size","small"],["large in size","large"],["in a timely manner","promptly"],["the majority of","most"],["a majority of","most"],["the vast majority of","most"],["despite the fact that","although"],["regardless of the fact that","although"],["owing to the fact that","because"],["by virtue of the fact that","because"],["on account of","because of"],["in the near future","soon"],["in the not too distant future","soon"],["for a period of","for"],["during the course of","during"],["in the course of","during"],["on a daily basis","daily"],["on a regular basis","regularly"],["on a weekly basis","weekly"],["on a monthly basis","monthly"],["make a decision","decide"],["make an attempt","try"],["give consideration to","consider"],["come to a conclusion","conclude"],["take into consideration","consider"],["have a discussion","discuss"],["conduct an investigation","investigate"],["is in need of","needs"],["are in need of","need"],["will be able to","can"],["should be able to","should"],["was able to","could"],["were able to","could"],["are able to","can"],["it is possible that","maybe"],["there is a possibility that","maybe"],["it is clear that","clearly"],["it goes without saying that",""],["it is important to note that",""],["it should be noted that",""],["it is worth noting that",""],["it is worth mentioning that",""],["needless to say",""],["as a matter of fact",""],["for all intents and purposes",""],["to put it another way",""],["with respect to","on"],["with regard to","on"],["pertaining to","about"],["in reference to","about"],["for the reason that","because"],["in light of the fact that","because"],["due to the fact that","because"],["at this point in time","now"],["at the present time","now"],["at the moment","now"],["in the event that","if"],["for the purpose of","for"],["in order to","to"],["so as to","to"],["is able to","can"],["has the ability to","can"],["prior to","before"],["subsequent to","after"],["in addition to","besides"],["in addition","also"],["a large number of","many"],["a great number of","many"],["a lot of","many"],["lots of","many"],["a little bit of","a little"],["a little bit","a little"],["a number of","some"],["in close proximity to","near"],["as well as","and"],["as a result of","from"],["as a result","so"],["in spite of","despite"],["in the process of","while"],["on the other hand","but"],["at all times","always"],["at any time","ever"],["in most cases","usually"],["in many cases","often"],["in some cases","sometimes"],["from time to time","sometimes"],["once in a while","sometimes"],["at the end of the day","overall"],["the fact that","that"],["is going to","will"],["are going to","will"],["am going to","will"],["has to","must"],["have to","must"],["need to","must"],["is willing to","will"],["be sure to",""],["make sure to",""],["make sure that","ensure"],["a bit",""],["kind of",""],["sort of",""],["as to whether","whether"],["is capable of","can"],["are capable of","can"],["in this regard",""],["in other words",""],["that being said",""],["having said that",""],["all things considered",""],["generally speaking",""],["to be honest",""],["to be fair",""],["to tell the truth",""],["if you ask me",""],["I would say that",""],["it seems that","seemingly"],["it appears that","apparently"]];
+const SZ_RDT=tbl(SZ_RD);
+const SZ_SYM=tbl([["percent","%"],["number","#"],["plus","+"],["equals","="],["and","&"],["at","@"]]);
+const SZ_DM=tbl([["monday","Mon"],["tuesday","Tue"],["wednesday","Wed"],["thursday","Thu"],["friday","Fri"],["saturday","Sat"],["sunday","Sun"],["january","Jan"],["february","Feb"],["march","Mar"],["april","Apr"],["june","Jun"],["july","Jul"],["august","Aug"],["september","Sep"],["october","Oct"],["november","Nov"],["december","Dec"],["department","dept"],["approximately","approx"],["government","govt"],["minutes","min"],["minute","min"],["seconds","sec"],["hours","hrs"],["hour","hr"],["kilometers","km"],["kilometres","km"],["kilograms","kg"],["miles","mi"],["versus","vs"],["number","no."],["company","co"],["incorporated","inc"]]);
+const SZ_ABBM=new Set(['because','with','without','people','before','through','between','information','something','probably','tomorrow','though','important','please','thanks']);
+const SZ_ABB1=tbl(ABB.filter(p=>SZ_ABBM.has(p[0])));
+const SZ_ABB2=tbl(ABB.filter(p=>!SZ_ABBM.has(p[0])&&p[0]!=='and'&&p[0]!=='approximately'&&p[0]!=='government'&&p[0]!=='minutes'));
+const SZ_SLG=new Set('gonna wanna gotta kinda sorta outta lemme gimme lotsa'.split(' '));
+const SZ_PLT=tbl(PL.filter(p=>!SZ_SLG.has(p[1])));
+const SZ_PLS=tbl(PL.filter(p=>SZ_SLG.has(p[1])));
+const SZ_AFF=/\b(?:I'm|I've|I'll|I'd|you're|you've|you'll|you'd|they're|they've|they'll|we're|we've|we'll|it's|that's|there's|what's|he's|she's|let's)\b/i;
+const SZ_ADV_OK=w=>w.length>=5&&!SZ_SKIP_LY.has(w.toLowerCase());
+const SZ_FILL=/\b(?:very|really|just|quite|actually|basically|literally|totally|definitely|simply|rather(?!\s+than)|somewhat|extremely|absolutely|essentially|honestly|obviously|clearly|merely|truly|fairly|certainly|incredibly|particularly|especially)\b[,]?\s*/gi;
+const SZ_DISC=/(^|[.!?]["'\u201D]?\s+|\n[ \t]*)(?:well|so|now|anyway|okay|ok|alright|honestly|frankly|basically|actually|obviously|clearly|of course|as you know|you know|i mean|by the way|in fact|indeed|oh|um|uh|hey|look|listen)\s*,\s*/gi;
+const SZ_MIDD=/,\s*(?:of course|by the way|you know|i mean|in fact|indeed|honestly|frankly|actually|obviously|however|anyway)\s*,/gi;
+const SZ_THAT=/\b(?:think|thought|believe|believed|know|knew|said|say|says|hope|hoped|feel|felt|guess|suppose|mean|means|ensure|ensures|notice|noticed|realize|realized|show|shows|showed|found|find|finds|expect|expected|see|saw|learned|learn|assume|assumed|claim|claimed|suggest|suggested|note|noted|remember|remembered|worry|worried|wish|wished|sure|certain|glad|happy|sorry|afraid|aware|so|means|ensure)( that)(?=\s+(?:I|you|we|they|he|she|it|there|the|this|these|those|a|an|my|our|your|his|her|their|some|all|most|many|no)\b)/gi;
+const SZ_TAIL=/,\s+(?:which|who|whose|where|while|although|though|because|since|so that|whereas|but|so|and then|and (?=(?:I|you|we|they|he|she|it|there|the|this|that|these|those|my|our|his|her|their)\b))\s*/gi;
+const SZ_VERBISH=/\b(?:is|are|was|were|be|been|has|have|had|will|would|can|could|should|may|might|must|do|does|did|[a-z]{3,}(?:ed|ing|es|s))\b/i;
+const SZ_BAG=(a,r)=>{const b=bag(a,r);return b};
+const SZ_ADJ=new Set(('good bad big small large little long short high low old new young hot cold warm cool fresh clean dirty clear dark bright light heavy fast slow quick easy hard difficult simple strong weak rich poor full empty open quiet loud soft smooth rough sharp thick thin wide narrow deep shallow safe dangerous happy sad angry calm busy lazy proud shy kind rude polite honest funny serious strange normal special common rare popular famous useful useless important interesting boring beautiful ugly pretty lovely wonderful terrible awful perfect natural modern ancient local global public private personal professional expensive cheap healthy tired hungry thirsty sick ready sure certain different similar main major minor final basic complex careful dull bitter sweet sour tasty delicious comfortable nervous worried excited curious patient generous gentle practical reliable flexible successful efficient effective stable steady').split(' '));
+const SZ_INT=['quite','rather','fairly','particularly','remarkably','genuinely','truly','notably','decidedly','reasonably'];
+const SZ_MODADV=['certainly','definitely','indeed','undoubtedly','genuinely','truly','clearly','evidently'];
+const SZ_CONN1=['To begin with','First and foremost','At the outset','To start with'];
+const SZ_CONNM=['Moreover','Furthermore','In addition','Additionally','What is more','On top of that','Beyond that','Equally important','Besides'];
+const SZ_CONNL=['In conclusion','To sum up','All in all','Ultimately','In the end','On the whole'];
+const SZ_FRAME=['It is worth noting that','It should be noted that','It is important to remember that','Keep in mind that','As a matter of fact,','Needless to say,','It bears repeating that','One should recognize that'];
+const SZ_TAILS=['as it were','so to speak','to a certain extent','in this particular case','for the most part','all things considered','generally speaking','in many respects','as a rule','more often than not','in a sense','to some degree','in practical terms','broadly speaking','by and large','on the whole','in the main','when all is said and done','at least in principle','as far as one can tell'];
+const SZ_RESTATE=['In other words,','Put differently,','To put it simply,','That is to say,','Stated another way,','In plain terms,'];
+const SZ_FILLS=['This is worth keeping in mind.','That point should not be overlooked.','There is more to this than first appears.','It helps to see the bigger picture here.','This matters more than it might seem.','It all comes down to the details.','Taken together, these points are hard to ignore.','None of this is entirely surprising.','The details make a real difference.','It is easy to underestimate this.','That is the essence of it.','Such considerations are rarely trivial.','There is a good reason for this.','Context matters a great deal here.','Each part plays its role.','This is not a minor matter.','Little of this happens by accident.','Everything else follows from it.','It is a point worth returning to.','It deserves a moment of thought.'];
+const SZ_GPH=[[/\b(I|we) think\b(?! that)/g,(m,a)=>a+' are of the opinion that'],[/\bI believe\b(?! that)/g,()=>'it is my belief that'],[/\bI hope\b(?! that)/g,()=>'it is my hope that'],[/\bI know\b(?! that)/g,()=>'I am aware that'],[/\b(I|you|we|they|he|she|it) can\b(?!['\u2019t]| not)/g,(m,a)=>a+({I:' am',you:' are',we:' are',they:' are',he:' is',she:' is',it:' is'})[a]+' able to'],[/\b(we|you|they) should\b/g,(m,a)=>a+' ought to'],[/,\s+but\s+(?=\p{L})/gu,()=>'; however, '],[/,\s+so\s+(?=\p{L})/gu,()=>'; therefore, '],[/\bbecause\b(?= (?:the|a|an|it|they|we|he|she|there|this|that|of)\b)/gi,m=>mc('due to the fact that',m)],[/\bnow\b(?!\w)/gi,m=>mc('at this point in time',m)],[/\bbefore\b(?= (?:the|a|an|my|our|your|their|his|her|each|every|any)\b)/gi,m=>mc('prior to',m)],[/\bafter\b(?= (?:the|a|an|my|our|your|their|his|her|each|every|any)\b)/gi,m=>mc('subsequent to',m)],[/\bif\b(?= (?:the|a|an|it|they|we|you|he|she|there|this|that|someone|anyone)\b)/gi,m=>mc('in the event that',m)],[/\bmany\b(?= \p{L})/giu,m=>mc('a large number of',m)],[/\babout\b(?= \uE000)/gi,m=>mc('approximately',m)],[/\blike\b(?= (?:a|an|the)\b)/gi,m=>mc('similar to',m)]];
+const SZ_CTX={key:'',data:null};
+function szIsProper(w,x,at){
+ if(w==='I'||(w.length>1&&w===w.toUpperCase()))return true;
+ if(SZ_CONN.test(w+' '))return false;
+ const lw=w.toLowerCase(),re=new RegExp('(?:[^.!?\\n"\u201C]\\s+)'+w+'\\b','');
+ if(re.test(x))return true;
+ if(typeof R!=='undefined'&&R)return!R.has(lw);
+ return!(FW.has(lw)||VB.has(lw)||new RegExp('\\b'+lw+'\\b').test(x)||/^\w{3,}ing$/.test(lw));
+}
+const szLow=(x,s)=>{const m=/^\p{L}+(?:['\u2019]\p{L}+)*/u.exec(x.slice(s));if(!m)return x.slice(s);return szIsProper(m[0],x,s)?x.slice(s):m[0][0].toLowerCase()+x.slice(s+1)};
+function szBuild(x,M,grow,r){
+ const L=x.length,S=szSents(x);szRank(S,x);
+ const W=new Float64Array(L+1);{/* real length of every masked char */
+  const re=/\uE000+[\uE100-\uF8FF]+\uE001/g;let m,last=0;
+  for(let i=0;i<L;i++)W[i]=1;
+  while((m=re.exec(x))){const real=M.un(m[0]).length;for(let i=m.index;i<m.index+m[0].length;i++)W[i]=0;W[m.index]=real}}
+ const P=new Float64Array(L+2);for(let i=0;i<L;i++)P[i+1]=P[i]+W[i];
+ const rl=(s,e)=>P[e]-P[s];
+ const sidAt=new Int32Array(L+1).fill(-1);S.forEach((z,i)=>{for(let k=z.s;k<z.e&&k<L;k++)sidAt[k]=i});
+ const C=[];
+ const sidOf=s=>{const k=sidAt[s];return k};
+ const add=(cat,rate,s,e,rep,o)=>{
+  const gain=grow?(o&&o.rl!=null?o.rl:rep.length)-rl(s,e):rl(s,e)-(o&&o.rl!=null?o.rl:rep.length);
+  if(gain<=0)return;
+  C.push(Object.assign({cat,rate:rate+(r()-.5)*.02*rate,s,e,rep,gain,sid:sidOf(s)},o||{}));
+ };
+ const noMask=(s,e)=>!/[\uE000\uE001]/.test(x.slice(s,e));
+ const atStart=s=>/(^|[.!?:]["'\u201C\u2018(]?\s+|\n\s*)$/.test(x.slice(Math.max(0,s-6),s))||s===0;
+ const scan=(re,f)=>{re.lastIndex=0;let m;while((m=re.exec(x))){if(m[0]==='')re.lastIndex++;f(m)}};
+ const prevWord=s=>{const m=/(\p{L}+(?:['\u2019]\p{L}+)*)\s*$/u.exec(x.slice(Math.max(0,s-24),s));return m?m[1].toLowerCase():''};
+ const nextWord=e=>{const m=/^\s*(\p{L}+(?:['\u2019]\p{L}+)*)/u.exec(x.slice(e,e+30));return m?m[1].toLowerCase():''};
+ const tableScan=(cat,rate,tb,o)=>scan(tb.re,m=>{
+  let rep=tb.f([m[0]]);if(rep==null)return;let e=m.index+m[0].length;
+  if(rep===''){const t=/^[,;]?[ \t]*/.exec(x.slice(e));e+=t[0].length}
+  else if(/n't$|'(?:s|m|re|ve|ll|d)$/.test(rep)){}
+  if(!grow&&rep.length>=m[0].length&&rep!=='')return;
+  if(!noMask(m.index,e))return;
+  add(cat,rate,m.index,e,rep,o)});
+ if(!grow){
+  /* ---- shrink ---- */
+  scan(SZ_FILL,m=>{if(noMask(m.index,m.index+m[0].length))add('filler words',.04,m.index,m.index+m[0].length,'')});
+  scan(SZ_DISC,m=>{const s=m.index+m[1].length;add('openers',.05,s,m.index+m[0].length,'')});
+  scan(SZ_MIDD,m=>add('asides',.06,m.index,m.index+m[0].length,','));
+  tableScan('wordy phrases',.05,SZ_RDT);
+  scan(SZ_THAT,m=>{const s=m.index+m[0].length-m[2].length;add('that',.12,s,s+m[2].length,'')});
+  tableScan('contractions',.15,tbl(CT),{});
+  /* affirmative contractions can't end a clause */
+  C.forEach(c=>{if(c.cat==='contractions'&&/'(?:s|m|re|ve|ll|d)$/.test(c.rep)){const nx=x.slice(c.e,c.e+2);if(!/^\s*\p{L}/u.test(nx)||c.rep==="I'm"&&0)c.dead=1}});
+  /* plain words: shortest rung of a ladder */
+  ladHits(x).forEach(h=>{
+   const forms=h.L.lv.map(f=>f&&(f[h.fi]||f[0])).filter(Boolean);if(!forms.length)return;
+   const cur=h.w.toLowerCase();let best=null;
+   h.L.lv.forEach((f,lvl)=>{if(!f||lvl>=h.lvl)return;const w=f[h.fi];if(!w)return;if(w.length<(best?best.w.length:cur.length))best={w,lvl}});
+   if(!best||best.w.length>=cur.length||!noMask(h.s,h.e))return;
+   add(best.lvl===0?'casual words':'plain words',best.lvl===0?.3:.15,h.s,h.e,mc(best.w,h.w))});
+  scan(/ ?\([^()\n]{1,200}\)/g,m=>{if(noMask(m.index,m.index+m[0].length))add('parentheses',.3,m.index,m.index+m[0].length,'')});
+  scan(/\b\p{L}{4,}ly\b[,]?\s*/gu,m=>{const w=m[0].replace(/[,\s]+$/,'');if(!SZ_ADV_OK(w)||/^(?:not|no)$/.test(prevWord(m.index)))return;if(/^\p{Lu}/u.test(w)&&!atStart(m.index))return;add('adverbs',.45,m.index,m.index+m[0].length,'')});
+  /* clause tails: ", which ..." / ", but ..." to the end of the sentence */
+  S.forEach((z,si)=>{
+   if(z.words<9||!z.term)return;
+   const a=x.slice(z.s,z.pu);SZ_TAIL.lastIndex=0;let m,best=null;
+   while((m=SZ_TAIL.exec(a))){const head=a.slice(0,m.index),tail=a.slice(m.index);
+    if(head.split(/\s+/).length>=4&&tail.split(/\s+/).length>=3&&SZ_VERBISH.test(tail)&&noMask(z.s+m.index,z.pu)){best=m.index;break}}
+   if(best!=null)add('clause tails',.6+.9*z.imp,z.s+best,z.pu,'',{tail:1})});
+  /* whole sentences, least important first */
+  if(S.length>1)S.forEach((z,si)=>{if(!z.term&&z.listy)return;
+   const prot=/\uE000/.test(x.slice(z.s,z.e))?.7:0;
+   add('sentences',(si===0?6:.7+1.6*z.imp)+prot,z.s,z.e,'',{drop:1})});
+  tableScan('acronyms',.7,SZ_PLT);
+  scan(/\b(?:the|an|a)\s+/gi,m=>{if(/^(?:a|an)\s+/i.test(m[0])&&/^(?:such|what|quite|half|many|few)$/.test(prevWord(m.index)))return;add('articles',.5,m.index,m.index+m[0].length,'')});
+  tableScan('abbreviations',.8,tbl(WL));tableScan('abbreviations',.8,SZ_DM);tableScan('shortcuts',.9,SZ_ABB1);
+  tableScan('slang',1,SZ_PLS);
+  scan(/\b(?:percent|number)\b/gi,m=>{const t=SZ_SYM.f([m[0]]);if(t&&noMask(m.index,m.index+m[0].length))add('symbols',1,m.index,m.index+m[0].length,t)});
+  scan(/\band\b/g,m=>add('symbols',1.2,m.index,m.index+3,'&'));
+  scan(/([!?])[!?]+/g,m=>add('punctuation',.2,m.index,m.index+m[0].length,m[1]));
+  scan(/\b(?:is|are|was|were|am|been|being|be)\s+(?=(?:\p{L}{3,}))/giu,m=>{if(/^(?:not|no|never|n't)$/.test(nextWord(m.index+m[0].length)))return;add('verbs "to be"',1.1,m.index,m.index+m[0].length,'')});
+  scan(/(^|[.!?]\s+|\n[ \t]*)(?:I|we|you)\s+(?=(?:\p{L}{3,}))/gu,m=>{const s=m.index+m[1].length;add('pronouns',1.3,s,m.index+m[0].length,'',{cap:1})});
+  scan(/\b(?:that|which|then|also|still|even|already|there)\s+/gi,m=>add('function words',1.6,m.index,m.index+m[0].length,''));
+  scan(/,(?=\s|$)/g,m=>add('commas',1,m.index,m.index+1,''));
+  scan(/\.(?=\s|$)/g,m=>{if(/\b(?:Mr|Mrs|Ms|Dr|St|vs|etc)$/.test(x.slice(Math.max(0,m.index-4),m.index)))return;add('periods',1.5,m.index,m.index+1,'')});
+  scan(/([A-Za-z])['\u2019]([A-Za-z])/g,m=>add('apostrophes',1.2,m.index,m.index+3,m[1]+m[2]));
+  tableScan('shortcuts',1.4,SZ_ABB2);tableScan('textese',1.6,tbl(WM));tableScan('single letters',2,tbl(WX));
+  scan(/\b[a-z]{5,}\b/g,m=>{if(PRO.has(m[0]))return;const rep=m[0][0]+m[0].slice(1,-1).replace(/[aeiou]/g,'')+m[0].slice(-1);add('vowels',2.5-.02*Math.min(5,m[0].length),m.index,m.index+m[0].length,rep)});
+  /* last resort: single words, least informative first */
+  const tf=new Map();(x.toLowerCase().match(/[a-z]{3,}/g)||[]).forEach(w=>{const k=SZ_STEM(w);tf.set(k,(tf.get(k)||0)+1)});
+  scan(/\p{L}+(?:['\u2019]\p{L}+)*\s*/gu,m=>{
+   const w=m[0].trim(),lw=w.toLowerCase(),si=sidOf(m.index),imp=si>=0?S[si].imp:.5;
+   if(/^(?:not|no|never|n't)$/i.test(lw))return;
+   const stop=SZ_COMMON.has(lw)||STOP.has(lw);
+   const wi=stop?0:Math.min(1,.3+.05*w.length+(/^\p{Lu}/u.test(w)&&!atStart(m.index)?.3:0)+(tf.get(SZ_STEM(lw))>1?.15:0))*(.5+.5*imp);
+   add('words',5+3*wi,m.index,m.index+m[0].length,'')});
+ }else{
+  /* ---- enlarge ---- */
+  scan(/\b\w+n['\u2019]t\b|\b(?:it|that|there|what|let|here|who)['\u2019]s\b|\b(?:I|you|they|we|he|she)['\u2019](?:m|re|ve|ll)\b/gi,m=>{
+   let rep=GROW_C(m[0].replace(/\u2019/g,"'"));
+   if(/^let's$/i.test(m[0]))rep=mc('let us',m[0]);
+   else if(/^can't$/i.test(m[0]))rep=mc('cannot',m[0]);
+   if(rep!==m[0]&&!/'/.test(rep))add('contractions',.02,m.index,m.index+m[0].length,rep)});
+  ladHits(x).forEach(h=>{
+   const cur=h.w.length;let best=null;if(h.lvl>=2)return;
+   h.L.lv.forEach((f,lvl)=>{if(lvl<2||!f)return;const w=f[h.fi];if(!w||w.length<=cur)return;if(!best||(lvl<best.lvl))best={w,lvl}});
+   if(!best||!noMask(h.s,h.e))return;
+   add('longer words',best.lvl===2?.1:.2,h.s,h.e,mc(best.w,h.w))});
+  /* doublets: plain word + a synonym from another rung ("big and large") */
+  ladHits(x).forEach(h=>{
+   if(h.lvl!==1&&h.lvl!==2)return;
+   const alt=h.L.lv.map((f,lvl)=>f&&lvl!==h.lvl&&lvl>=1?f[h.fi]:null).filter(w=>w&&w.toLowerCase()!==h.w.toLowerCase())[0];
+   if(!alt||h.L.k==='r'||!noMask(h.s,h.e))return;
+   const nx=nextWord(h.e);if(/^(?:and|or|but|,)$/.test(nx))return;
+   add('doublets',.22,h.s,h.e,h.w+(h.L.k==='n'?' and ':' and ')+alt)});
+  SZ_GPH.forEach(([re,f])=>{const rr=new RegExp(re.source,re.flags);scan(rr,m=>{const rep=f(...m);if(rep!=null&&rep!==m[0]&&noMask(m.index,m.index+m[0].length)){
+    const ps=prevWord(m.index);if(/^(?:so|what|how)$/.test(ps)&&/many/i.test(m[0]))return;
+    if(/\bmany\b/i.test(m[0])&&/^(?:how|so|too|as|very|that|these|those|not|of)$/.test(ps))return;
+    add('wordy phrases',.12,m.index,m.index+m[0].length,rep)}})});
+  /* intensifiers before adjectives */
+  const nInt=SZ_BAG(SZ_INT,r);
+  scan(/\b\p{L}+\b/gu,m=>{const w=m[0].toLowerCase();if(!SZ_ADJ.has(w))return;const ps=prevWord(m.index);
+   if(/^(?:very|so|too|quite|really|extremely|more|most|less|how|as|rather|fairly|pretty|particularly|truly|remarkably|not|and|or|but|a|an|the)$/.test(ps))return;
+   if(!/^(?:is|are|was|were|be|been|feel|feels|felt|seem|seems|seemed|look|looks|looked|stay|stays|get|gets|remain|remains|become|becomes|became|sound|sounds|taste|tastes|smell|smells)$/.test(ps))return;
+   if(/^[,.!?;:]/.test(x.slice(m.index+m[0].length,m.index+m[0].length+2))&&0)return;
+   const iv=nInt();add('intensifiers',.2,m.index,m.index+m[0].length,mc(iv,m[0])===iv?iv+' '+m[0]:iv+' '+m[0])});
+  /* adverbs after modals: "can" > "can certainly" */
+  const nMod=SZ_BAG(SZ_MODADV,r);
+  S.forEach(z=>{if(z.q||!z.term)return;
+   const a=x.slice(z.s,z.pu),re=/\b(?:can|could|will|would|should|must|may|might|does|did|is|are|was|were)\s+(?=\p{L})/giu;let m;
+   while((m=re.exec(a))){if(m.index===0)continue;
+    const nx=/^(\p{L}+)/u.exec(a.slice(m.index+m[0].length))[1].toLowerCase();
+    if(/^(?:not|never|no|also|always|still|just|only|already|really|quite|very|certainly|definitely|indeed|truly|clearly|too|even|often|usually|probably|likely|surely|simply|actually|ever)$/.test(nx)||/ly$/.test(nx))continue;
+    const s=z.s+m.index,e=s+m[0].length;
+    if(!noMask(s,e))continue;
+    add('adverbs',.35,s,e,m[0]+nMod()+' ')}});
+  /* sentence level: connectors, framing, tails, restating, filler sentences */
+  const nA=SZ_BAG(SZ_CONNM,r),nF=SZ_BAG(SZ_FRAME,r),nT=SZ_BAG(SZ_TAILS,r),nR=SZ_BAG(SZ_RESTATE,r),nS=SZ_BAG(SZ_FILLS,r),n1=SZ_BAG(SZ_CONN1,r),nL=SZ_BAG(SZ_CONNL,r);
+  const nS_=S.length;
+  S.forEach((z,si)=>{
+   if(!z.term||z.listy||z.q)return;
+   const fw=/^\p{L}+(?:['\u2019]\p{L}+)*/u.exec(x.slice(z.s,z.e));
+   const ok=fw&&z.words>=4&&!SZ_CONN.test(x.slice(z.s,z.s+24))&&!SZ_IMP.test(x.slice(z.s,z.s+20))&&!/^[\uE000"\u201C(\d]/.test(x.slice(z.s,z.s+1));
+   if(ok){
+    const fe=z.s+fw[0].length,lowered=szLow(x,z.s).slice(0,fw[0].length);
+    const mkOpen=txt=>txt+(/[.!?:,]$/.test(txt)?' ':', ')+lowered;
+    const pos=si===0?n1:si===nS_-1&&nS_>=3?nL:nA;
+    if(nS_>=2)add('connectors',.3,z.s,fe,mkOpen(pos()),{rlAdj:0});
+    add('framing',.5,z.s,fe,mkOpen(nF()));
+   }
+   if(z.words>=6&&!/\uE000/.test(x.slice(z.s,z.pu))){
+    const lw=/(\p{L}+)(?=\s*$)/u.exec(x.slice(z.s,z.pu));
+    if(lw&&z.pu-z.s>0&&!/,\s*(?:as it were)$/.test(x.slice(z.s,z.pu))){const ws=z.pu-lw[1].length;add('tails',.4,ws,z.pu,lw[1]+', '+nT())}
+   }
+   if(z.words>=6&&z.words<=32){
+    let body=x.slice(z.s,z.pu);
+    body=GROW_C(body.replace(/\u2019/g,"'"));
+    const lowB=szLow(body,0),rep=z.b+' '+nR()+' '+lowB+z.b.slice(0,1);
+    add('restating',.9+.6*(1-z.imp)+.012*z.words,z.pu,z.pe,rep,{rl:M.un(rep).length,cap:0});
+   }
+   add('filler sentences',1.6+.01*z.words,z.pu,z.pe,z.b+' '+nS(),{rl:undefined});
+  });
+ }
+ const dead=C.filter(c=>c.dead);if(dead.length)dead.forEach(c=>c.gain=0);
+ return{x,L,S,C:C.filter(c=>c.gain>0&&!c.dead),P,W,rl};
+}
+/* a tiny binary heap of candidate indexes, ordered by priority */
+function szHeap(pri){
+ const h=[];
+ const up=i=>{while(i>0){const p=(i-1)>>1;if(pri[h[p]]<=pri[h[i]])break;[h[p],h[i]]=[h[i],h[p]];i=p}};
+ const dn=i=>{for(;;){let l=2*i+1,r=l+1,m=i;if(l<h.length&&pri[h[l]]<pri[h[m]])m=l;if(r<h.length&&pri[h[r]]<pri[h[m]])m=r;if(m===i)break;[h[m],h[i]]=[h[i],h[m]];i=m}};
+ return{push:i=>{h.push(i);up(h.length-1)},pop:()=>{const t=h[0],l=h.pop();if(h.length){h[0]=l;dn(0)}return t},top:()=>h[0],get n(){return h.length}};
+}
+function szPick(D,target,grow,M){
+ const{x,L,S,C,P}=D,L0=P[L],tol=Math.max(1,Math.round(L0*.012));
+ const pri=C.map(c=>c.rate-c.gain*1e-4),taken=new Uint8Array(L+1),cnt=new Float64Array(S.length+1);
+ const wf=S.map(z=>1/(1+z.words/10));
+ const hp=szHeap(pri);C.forEach((c,i)=>hp.push(i));
+ let len=L0;const acc=[];
+ const absorbed=[];
+ while(hp.n&&(grow?len<target:len>target)){
+  const i=hp.pop(),c=C[i];
+  const loc=c.sid>=0?1+.45*cnt[c.sid]*wf[c.sid]:1;
+  const np=c.rate*loc-c.gain*1e-4;
+  if(np>pri[i]+1e-9){pri[i]=np;hp.push(i);continue}
+  let clash=false,inside=[];
+  if(c.drop){for(let k=c.s;k<c.e;k++)if(taken[k]){clash=true;break}
+   if(clash){inside=acc.filter(a=>a.s>=c.s&&a.e<=c.e);clash=acc.some(a=>!(a.s>=c.s&&a.e<=c.e)&&a.s<c.e&&a.e>c.s)}}
+  else{for(let k=c.s;k<c.e;k++)if(taken[k]){clash=true;break}if(c.s===c.e)clash=true}
+  if(clash)continue;
+  let g=c.gain;if(c.drop&&inside.length)g=c.gain-inside.reduce((a,b)=>a+b.gain,0);
+  const nl=grow?len+g:len-g;
+  if(grow?nl>target+tol:nl<target-tol)continue;
+  if(inside.length){inside.forEach(a=>{acc.splice(acc.indexOf(a),1);if(a.sid>=0)cnt[a.sid]=Math.max(0,cnt[a.sid]-1)})}
+  for(let k=c.s;k<c.e;k++)taken[k]=1;
+  acc.push(c);if(c.sid>=0)cnt[c.sid]++;len=nl;
+ }
+ return acc;
+}
+function szApply(D,acc,grow){
+ const{x}=D;acc.sort((a,b)=>a.s-b.s);
+ let o='',i=0,cap=false;
+ const up=s=>{if(!cap||!s)return s;const m=/\p{L}/u.exec(s);if(!m)return s;cap=false;return s.slice(0,m.index)+s[m.index].toUpperCase()+s.slice(m.index+1)};
+ let dropped=false;
+ for(const c of acc){
+  o+=up(x.slice(i,c.s));
+  let rep=c.rep;
+  if(rep===''&&(c.drop||/\p{Lu}/u.test(x[c.s]||'')&&/(^|[.!?]["'\u201D]?\s+|\n[ \t]*)$/.test(x.slice(Math.max(0,c.s-6),c.s))||c.cap))cap=true;
+  if(c.drop)dropped=true;
+  if(rep&&/^\p{L}/u.test(rep)&&/^\p{Lu}/u.test(x[c.s]||'')&&!c.drop&&c.cat!=='connectors'&&c.cat!=='framing')rep=mc(rep,x[c.s]);
+  o+=up(rep);i=c.e;
+ }
+ o+=up(x.slice(i));
+ /* tidy what the removals left behind */
+ o=o.replace(/[ \t]{2,}/g,' ').replace(/[ \t]+([,.!?;:])/g,'$1').replace(/,\s*,/g,',').replace(/^[ \t]*[,;]\s*/gm,'').replace(/,\s*([.!?])/g,'$1').replace(/([.!?])\s*,/g,'$1').replace(/^[ \t]+/gm,'').replace(/[ \t]+$/gm,'');
+ if(dropped)o=o.replace(/\n{3,}/g,'\n\n').replace(/^\s+|\s+$/g,'');
+ o=o.replace(/(^|[.!?]["'\u201D]?\s+|\n[ \t]*)(\p{Ll})/gu,(m,a,b,off,s)=>{const w=s.slice(off+a.length).match(/^\p{L}+/u);return/(?:e\.g|i\.e|vs|etc)\.\s+$/i.test(s.slice(Math.max(0,off-6),off+a.length))?m:a+b.toUpperCase()});
+ return o;
+}
+function size(t,z,r,q){
+ if(!z||!t)return{segs:[[t,0]],ach:0};
+ const grow=z>0,M=mask(t,q),x=M.t,key=(grow?'g':'s')+'|'+(q?1:0)+'|'+(r.seed||'')+'|'+t;
+ let D;
+ if(SZ_CTX.key===key&&SZ_CTX.data)D=SZ_CTX.data;
+ else{
+  const rr=r.seed!=null?mk(r.seed+'|size'):r;
+  D=szBuild(x,M,grow,rr);SZ_CTX.key=key;SZ_CTX.data=D}
+ const L0=D.P[D.L],target=Math.round(L0*(1+z/100));
+ const acc=szPick(D,target,grow,M).slice();
+ const use={};acc.forEach(c=>use[c.cat]=(use[c.cat]||0)+1);
+ let out=M.un(szApply(D,acc,grow));
+ const used=Object.keys(use).sort((a,b)=>use[b]-use[a]).map(k=>k+(use[k]>1?' \u00D7'+use[k]:''));
+ USED=used;
+ return{segs:[[out,0]],ach:Math.round((out.length/t.length-1)*100),used};
+}
 </script>
 <script>
 /* ===== aitasks.js ===== */
@@ -1637,9 +2525,9 @@ const S={
   "Wow, this is a very good idea! You are right that we need a better plan, and I will tell the boss about it tomorrow. Please do not forget to buy the car insurance."]
 };
 S.tclean=["i think  the the meeting is at noon ,but i'm not sure.we should check with the team  before we leave.  maybe i can call them tomorrow","hello everyone ,thanks for coming.please remember to bring your laptop  and your your notes. the schedule is on the board ,and i will send the slides later","we went to the park yesterday.it was sunny and and warm ,so we stayed for hours.  i had a great time"];
-const NOTE={size:'Cuts or pads the text by this % of its length. Enlarging only pads the wording; it adds no new facts.',tadd:'% of the words that get a typo. Changed words are highlighted.',tfix:'Fixes misspelled words with the built-in dictionary, plus common grammar slips in American English: their/there, your/you\'re, its/it\'s, would of, a/an, verb agreement, repeated words, capitals and spacing. Names, ALL-CAPS words, URLs and numbers are left alone. Changes are highlighted.',pers:'Rewrites the text in a voice. It adds the voice\'s own words and phrases and also removes what that voice would never say (Negative Nancy drops every positive word, Positive Poly every negative one, the Syllable eater chews syllables out, the Syllable adder stuffs extra ones in). Lower strength gives a lighter touch.',tclean:'Fixes spacing, repeated words, a lowercase "i" and missing capitals. It does not touch spelling.',tools:'One-click text transforms. Use Reroll to change the Zalgo effect.',tone_formal:'Expands contractions and slang and swaps plain words for formal ones.',tone_casual:'Adds contractions, slang and chat shortcuts.',tone_simple:'Swaps fancy words for plain ones and splits long sentences.'};
+const NOTE={size:'Cuts or pads the text by this % of its length. Shrinking takes the cheapest edits first (filler, wordy phrases, plain words, clauses, low value sentences, then shortcuts) and spreads them over the text; enlarging swaps in fuller words, adds connectors, doublets and restatements. It adds no new facts, and moving the slider only adds or removes edits.',tadd:'% of the words that get a typo. Changed words are highlighted.',tfix:'Fixes misspelled words with the built-in dictionary, plus common grammar slips in American English: their/there, your/you\'re, its/it\'s, would of, a/an, verb agreement, repeated words, capitals and spacing. Names, ALL-CAPS words, URLs and numbers are left alone. Changes are highlighted.',pers:'Rewrites the text in a voice. It adds the voice\'s own words and phrases and also removes what that voice would never say (Negative Nancy drops every positive word, Positive Poly every negative one, the Syllable eater chews syllables out, the Syllable adder stuffs extra ones in). Lower strength gives a lighter touch.',tclean:'Fixes spacing, repeated words, a lowercase "i" and missing capitals. It does not touch spelling.',tools:'One-click text transforms. Use Reroll to change the Zalgo effect.',tone_formal:'Expands contractions and slang and swaps plain words for formal ones.',tone_casual:'Adds contractions, slang and chat shortcuts.',tone_simple:'Swaps fancy words for plain ones and splits long sentences.'};
 Object.keys(TX).forEach(k=>NOTE['tone_'+k]=TX[k].note);
-$('#nk').innerHTML=Object.keys(TN).map(k=>`<option value="${k}">${TN[k]}</option>`).join('');
+$('#nk').innerHTML=TGROUPS.map(g=>`<optgroup label="${g[0]}">`+g[1].filter(k=>TN[k]).map(k=>`<option value="${k}">${TN[k]}</option>`).join('')+'</optgroup>').join('');
 let tab='size',dir=-1,tmode='add',nmode='formal',plain='',timer,last='',dfail=false;
 const isSample=v=>!v.trim()||Object.values(S).some(a=>a.includes(v));
 const pickS=()=>last=pick(S[tab==='tadd'&&tmode!=='add'?(tmode==='fix'?'tfix':'tclean'):tab==='tone'?'size':tab==='tools'?'pers':tab].filter(x=>x!==last),Math.random);
@@ -1670,7 +2558,7 @@ function run(keep){
  if(typeof aiBusy=='function'&&aiBusy()){aiSync();return}
  if(tab=='size'){const z=dir*v;res=size(t,z,r,q);if(z)info=` | asked ${z>0?'+':''}${z}%, got ${res.ach>0?'+':''}${res.ach}%${res.used&&res.used.length?` | used: ${res.used.join(', ')}`:''}`}
  else if(tab=='tadd'){if(tmode=='clean'){res=cleanup(t,q);info=` | ${res.n} fixes`}else if(tmode=='fix'){res=typoFix(t,q);info=res.wait?' | dictionary loading...':` | ${res.n} fixes`}else{res=typoAdd(t,v,r,q);info=` | ${res.n} typos added`}}
- else if(tab=='tone'){res=tone(t,v,nmode,r,q);info=` | ${nmode}`}else if(tab=='tools'){res=useTool($('#tk').value,t,r,q)}else{res=pers(t,$('#pk').value,v,r,q);info=PINFO?` | ${PINFO}`:''}
+ else if(tab=='tone'){res=tone(t,v,nmode,r,q);info=PINFO?` | ${PINFO}`:` | ${nmode}`}else if(tab=='tools'){res=useTool($('#tk').value,t,r,q)}else{res=pers(t,$('#pk').value,v,r,q);info=PINFO?` | ${PINFO}`:''}
  if(pipeOn&&PIPE.length){res={segs:[[runPipe(t,q),0]]};info=` | pipeline: ${PIPE.length} step${PIPE.length>1?'s':''}`}
  plain=res.segs.map(s=>s[0]).join('');
  const ov=typeof aiOverlay=='function'?aiOverlay(t):null;
