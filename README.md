@@ -18,7 +18,7 @@ a few more things
 ## ai assist
 there is an optional tick box that lets a small language model do the same jobs, it runs inside your browser with [wllama](https://github.com/ngxson/wllama) (llama.cpp as webassembly), you bring your own .gguf file, the page suggests LFM2.5-350M Q4_K_M (229 MB), models are never in this repo (github rejects files over 100 MB) so everyone loads their own
 
-the page works fully without it, the ai engine (about 11 MB) is only fetched when you load a model, and a 350 MB model is still a 350 MB model so don't expect miracles, the rule based version is faster and does some jobs better
+the page works fully without it, the ai engine (about 11 MB) is only fetched when you load a model, the rule based version is faster and does some jobs better
 
 ## files
 this is a self contained project, nothing to install and nothing leaves your device, keep these files in one folder
