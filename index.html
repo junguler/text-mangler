@@ -218,7 +218,7 @@ try{var meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.set
   <p class="note" id="dnote"></p>
  </div>
  <div class="ctl" data-t="tone" id="panel-tone" role="tabpanel" aria-labelledby="tab-tone">
-  <div class="row"><label id="tn-label">Mode</label><div class="seg" id="nseg" role="group" aria-labelledby="tn-label"><button data-m="formal" class="on" aria-pressed="true">Formal</button><button data-m="casual" aria-pressed="false">Casual</button><button data-m="simple" aria-pressed="false">Simplify</button></div></div>
+  <div class="row"><label for="nk">Tone</label><select id="nk"></select></div>
   <div class="row"><label for="tn">Amount</label><input type="range" id="tn" min="0" max="100" step="5" value="70"><span class="val" id="tnv"></span></div>
   <p class="note"></p>
  </div>
@@ -233,7 +233,7 @@ try{var meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.set
  </div>
  <div class="row opts"><label for="seed">Seed</label><input type="text" id="seed" value="1"><button id="rr" style="--b:var(--yellow)" title="New seed. With AI assist on and the AI result showing, it also makes a new AI version">Reroll</button>
   <label id="pqlab" title="Quotes, links, numbers and #tags stay untouched. For AI the result is checked afterwards and you are warned if any changed"><input type="checkbox" id="pq" checked> Protect "quoted text"</label>
-  <label><input type="checkbox" id="df"> Show changes</label></div>
+  <label><input type="checkbox" id="df" checked> Show changes</label></div>
 </div>
 
 <section class="panel" id="aicard" data-state="idle" aria-label="AI assist">
@@ -1230,6 +1230,7 @@ Object.assign(PD,{sage:'a wise old sage who speaks in inverted sentences, puttin
 const CF=[["hello","hey"],["yes","yeah"],["children","kids"],["very","super"],["father","dad"],["mother","mom"],["friend","buddy"],["terrible","awful"],["excellent","awesome"],["incorrect","wrong"]];
 const capw=s=>s?s[0].toUpperCase()+s.slice(1):s;
 function tone(t,p,mode,r,q){
+ if(TX[mode])return toneX(t,p,mode,r,q);
  const M=mask(t,q);let x=M.t;p/=100;
  const A=mode==='formal'?[{re:/\b\w+n't\b|\b(?:it|that|there|what)'s\b|\b(?:I|you|they|we)'(?:m|re|ve|ll)\b/gi,f:m=>GROW_C(m[0])},tbl(rev(PL)),tbl(rev(WL)),tbl(CF.map(([a,b])=>[b,a])),tbl(SY.filter(p=>!['help','because','end','show','make','use','get','need'].includes(p[0]))),{re:/!+/g,f:()=>'.'}]
   :mode==='casual'?[tbl(CT),tbl(CF),tbl(PL),tbl(WL),tbl(rev(SY)),tbl(WM)]
@@ -1237,6 +1238,149 @@ function tone(t,p,mode,r,q){
  A.forEach((P,i)=>{const pr=Math.min(1,Math.max(0,(p*1.25-i*.14)/.3));if(pr<=0)return;x=x.replace(P.re,m=>r()<pr?(P.f([m])??m):m)});
  x=x.replace(/\b(a|an) (\w+)/gi,(m,a,w)=>{const n=(/^[aeiou]/i.test(w)&&!/^(uni|use|eu|one)/i.test(w))||/^(hour|honest|heir|honor)/i.test(w)?'an':'a';return a.toLowerCase()===n?m:mc(n,a)+' '+w});
  return{segs:[[M.un(x.replace(/ {2,}/g,' ')),0]]}}
+/* ---- more tones: one table per tone, run by toneX() ----
+   Each tone is {name, note, ai (prompt text), L: layers, pre, post, end?, cap?, fin?}.
+   L = phrase / regex rewrites; the first layers fire at low Amount, later ones need a higher Amount.
+   pre = openers, post = closers (a leading ~ means "replace the sentence's period"), both spread
+   evenly over the sentences from a shuffled bag, like the personalities. Add a tone: copy an entry, add it to TN. */
+let TXR=Math.random;
+const TB=pairs=>{const t=tbl(pairs);return{re:t.re,f:(m,...a)=>{let v=t.f([m]);if(v&&/^I\b/.test(m)&&!/^I\b/.test(v)){const off=a[a.length-2],s=a[a.length-1],st=/(^|[.!?:]\s+|\n\s*)$/.test(s.slice(0,off));v=(st?v[0].toUpperCase():v[0].toLowerCase())+v.slice(1)}return v}}};
+const LOWX=new Set('thank thanks please sorry hello hi hey yes no okay ok well oh wow so now just'.split(' '));
+const lowS=S=>{const w=(S.match(/^\p{L}+/u)||[''])[0].toLowerCase();return lowFW(S)!==S||LOWX.has(w)?S[0].toLowerCase()+S.slice(1):S};
+const GREET=/^(?:hey|hi|hello|dear|yo|greetings|good (?:morning|afternoon|evening))\b/i;
+const TRX=(re,f)=>({re,f});
+const CONTR=TRX(/\b\w+n't\b|\b(?:it|that|there|what)'s\b|\b(?:I|you|they|we)'(?:m|re|ve|ll)\b/gi,m=>GROW_C(m));
+const IMPV='send|give|tell|show|let|call|take|bring|check|fix|make|come|go|wait|look|read|open|close|stop|help|get|find|pay|move|clean|write|ask|try|keep|turn|fill|reply|answer|sign|review|update|forward|share|confirm|remind';
+const HEDGE=/\b(?:I think that|I think|I believe that|I believe|I feel like|I guess|I suppose|it seems like|it seems that|it appears that|in my opinion|maybe|perhaps|possibly|sort of|kind of|somewhat|hopefully|I'm not sure,? but|I could be wrong,? but)\b,?\s*/gi;
+const TX={
+ polite:{name:'Polite',note:'Turns demands into requests (please, could you, I would appreciate), softens rude words and adds courteous openers and thank-yous.',
+  ai:'more polite and courteous, turning demands into polite requests',
+  L:[TB([["shut up","please be quiet"],["hurry up","when you have a moment"],["get lost","please give me some space"],["go away","please give me some space"],["no way","I'm afraid not"],["I want to","I would like to"],["I want","I would like"],["I need to","I should"],["I need","I would appreciate"],["you must","you might want to"],["you have to","it would be kind of you to"],["you need to","it would help if you could"],["you should","you may wish to"],["tell me","kindly tell me"],["let me know","please let me know"],["call me","please call me"],["send me","please send me"],["give me","please give me"],["show me","please show me"],["help me","please help me"]]),
+   TB([["stupid","unwise"],["dumb","unwise"],["idiot","person who made an honest mistake"],["hate","dislike"],["terrible","unfortunate"],["awful","unfortunate"],["horrible","unfortunate"],["bad","less than ideal"],["useless","not very helpful"],["annoying","a little inconvenient"],["ugly","not to my taste"],["sucks","is unfortunate"],["wrong","mistaken"],["damn","oh dear"]]),
+   TRX(/\b(can|will) (you|I)\b(?! please)/gi,(m,a,b)=>mc(a.toLowerCase()==='can'?(b==='I'?'may':'could'):'would',a)+' '+b+(b==='I'?'':' please')),
+   TRX(new RegExp('(^|[.!?]\\s+|\\n[ \\t]*)('+IMPV+')(?![\\w\'\u2019])','gi'),(m,a,v)=>a+'Please '+v.toLowerCase()),
+   TB([["thanks","thank you so much"],["thx","thank you"],["yeah","yes, certainly"],["yep","yes, of course"],["nope","I'm afraid not"],["hey","hello"],["hi","hello"],["sorry","my apologies"],["bye","goodbye, and thank you"]])],
+  pre:['Excuse me, ',"If you don't mind, ",'If I may, ','Kindly note: ','Pardon me, ','With all due respect, '],
+  post:[' Thank you.',' Many thanks.',' I appreciate your time.',' Thank you for your patience.',' I would be grateful.',' Thank you kindly.']},
+ blunt:{name:'Blunt',note:'Cuts softeners, hedges and filler, turns polite requests into direct ones and drops the cushioning. Short and to the point.',cap:1,
+  ai:'blunt and direct, with no hedging or softening',
+  L:[TB([["I was wondering if you could","can you"],["it would be great if you could","you should"],["it would be nice if you could","you should"],["it would be helpful if you could","you should"],["could you please","can you"],["could you","can you"],["would you","will you"],["I would like to","I want to"],["I would like","I want"],["I would appreciate","I need"],["you might want to","you should"],["you may wish to","you should"],["I would suggest","do"],["if you don't mind","now"],["if it's not too much trouble","now"],["when you have a moment","now"],["when you get a chance","soon"],["at your earliest convenience","soon"],["thank you for your patience",""],["thanks in advance",""]]),
+   TRX(HEDGE,()=>''),
+   TRX(/\b(?:probably|apparently|presumably)\b,?\s*/gi,()=>''),
+   TRX(/\b(?:I'm sorry,? but|I'm afraid|unfortunately|sadly|kindly|please)\b,?\s*/gi,()=>''),
+   TRX(FILL,()=>''),
+   TRX(/!+/g,()=>'.')],
+  pre:['Look, ','Bottom line: ',"Let's be clear: ",'Frankly, ','Straight up: '],
+  post:[" That's it."," Period."," Simple."," End of story."," Plain and simple."]},
+ friendly:{name:'Friendly',note:'Warm and chatty: friendlier words, contractions, more exclamation marks, and cheerful openers and sign-offs.',
+  ai:'warmer and friendlier, like a kind friend',
+  L:[TB([["hello","hi there"],["hi","hey there"],["thanks","thanks so much"],["thank you","thank you so much"],["good","great"],["nice","lovely"],["great","wonderful"],["happy","delighted"],["problem","little hiccup"],["issue","little hiccup"],["mistake","small slip-up"],["error","small slip-up"],["friend","good friend"],["yes","yes, definitely"]]),
+   TB(CT),
+   TRX(/(\p{L}{2,}['’)]*)\.(?=\s|$)/gu,(m,a)=>/^(?:etc|vs|eg|ie|dr|mr|mrs|ms)$/i.test(a)?m:a+'!'),
+   TB([["very","really"],["really","truly"],["a lot","loads"],["glad","so glad"]])],
+  pre:['Hey there, ','Good news: ',"Just so you know, ",'Honestly, ','You know what? ','Hi! '],
+  post:[" Hope that helps!"," Hope you're doing well!"," Take care!"," Happy to help!"," Talk soon!"," You've got this!"]},
+ business:{name:'Business',note:'Corporate speak: leverage, align, circle back, going forward. Expands contractions and adds email-style openers and sign-offs.',
+  ai:'like polished corporate business communication',
+  L:[CONTR,
+   TB([["let me know","please advise"],["get back to","circle back with"],["talk to","touch base with"],["look at","review"],["figure out","determine"],["go over","walk through"],["in the future","going forward"],["from now on","going forward"],["a lot of","a significant number of"],["take care of","take ownership of"],["help out","provide support"],["make sure","ensure"],["as soon as possible","at your earliest convenience"],["I think we should","I recommend we"],["we should","we recommend that we"]]),
+   TB([["use","leverage"],["talk about","align on"],["meeting","sync"],["meet","connect"],["help","support"],["start","kick off"],["begin","kick off"],["problem","challenge"],["problems","challenges"],["idea","initiative"],["ideas","initiatives"],["goal","objective"],["goals","objectives"],["soon","in the near term"],["think","believe"],["check","validate"],["fix","remediate"],["finish","finalize"],["improve","optimize"],["buy","procure"],["boss","leadership"],["people","resources"],["deadline","timeline"],["important","mission-critical"]]),
+   TRX(/(^|[.!?]\s+|\n[ \t]*)(?:(Also),|(But),?)\s/g,(m,a,b)=>a+(b?'Additionally, ':'However, '))],
+  pre:['Per my last email, ','As discussed, ','Going forward, ','To align on this, ','Circling back, ','For visibility, ','At a high level, '],
+  post:[' Please let me know if you have any questions.',' Happy to circle back offline.',"  Let's align on next steps.",' Looping in the team for visibility.',' Thanks in advance for your support.',' Please advise.']},
+ academic:{name:'Academic',note:'Scholarly register: careful hedging, formal transitions (moreover, consequently) and academic vocabulary. Expands contractions.',
+  ai:'academic and scholarly, with careful hedging and formal transitions',
+  L:[CONTR,
+   TB([["I think","it can be argued that"],["I believe","it is posited that"],["we think","we hypothesize that"],["I found that","it was found that"],["we found that","our findings indicate that"],["show","demonstrate"],["shows","demonstrates"],["look at","examine"],["find out","determine"],["get","obtain"],["lots of","numerous"],["a lot of","a considerable number of"],["many","numerous"],["big","substantial"],["huge","considerable"],["small","modest"],["important","significant"],["use","employ"],["try","attempt"],["enough","sufficient"],["proof","evidence"],["prove","demonstrate"],["thing","factor"],["things","factors"]]),
+   TB([["always","typically"],["never","rarely"],["everyone","most individuals"],["nobody","few individuals"],["proves","suggests"],["obviously","evidently"],["clearly","evidently"],["definitely","arguably"],["really","considerably"]]),
+   TRX(/(^|[.!?]\s+|\n[ \t]*)(?:(Also|But),?|(So),)\s/g,(m,a,b)=>a+(b?({Also:'Furthermore, ',But:'However, '})[b]+'':'Consequently, '))],
+  pre:['Moreover, ','Furthermore, ','In this context, ','Notably, ','Consequently, ','It should be noted that ','Arguably, ','In particular, '],
+  post:[' Further research is warranted.',' This remains an open question.',' This warrants closer examination.',' The implications are non-trivial.',' Caution is advised in interpreting this.',' Further investigation is required.']},
+ confident:{name:'Confident',note:'Strips hedges and doubt (maybe, I think, I will try), swaps tentative verbs for firm ones and adds assured openers and closers.',cap:1,
+  ai:'confident and assertive, with no hedging or doubt',
+  L:[TRX(HEDGE,()=>''),
+   TB([["I'll try to","I will"],["I will try to","I will"],["I'm trying to","I am going to"],["I hope to","I will"],["I hope I can","I will"],["I can try","I will"],["we'll try to","we will"],["we will try to","we will"],["we should be able to","we will"],["should be able to","will"],["I hope","I know"],["seems to be","is"],["appears to be","is"],["might","will"],["probably","definitely"]]),
+   TRX(/\b(I|we) can(?![\w'\u2019])/g,(m,a)=>a+' will'),
+   TB([["good","excellent"],["decent","strong"]]),
+   TRX(/!+/g,()=>'.')],
+  pre:['Make no mistake: ','Without question, ','Rest assured, ','The fact is, ','Clearly, ','Absolutely. '],
+  post:[' Count on it.',' No doubt about it.'," That's a guarantee.",' Mark my words.',' It will happen.']},
+ hesitant:{name:'Hesitant',note:'Unsure and apologetic: adds hedges (I think, maybe, sort of), swaps firm verbs for tentative ones and trails off with "I guess".',
+  ai:'hesitant and tentative, full of hedges and small apologies',
+  L:[TB([["I will","I'll try to"],["we will","we'll try to"],["will","might"],["must","might need to"],["always","usually"],["never","hardly ever"],["definitely","probably"],["certainly","probably"],["obviously","I guess"],["I know","I think"]]),
+   TRX(/\b(it|this|that) (is|was)\b(?! (?:not|sort|kind|a little))/gi,(m,a,b)=>a+' '+b+' '+['sort of','kind of','maybe'][Math.floor(TXR()*3)]),
+   TB([["very","kind of"],["really","pretty"],["extremely","fairly"],["absolutely","maybe"],["completely","mostly"],["totally","mostly"]])],
+  pre:['I think ','Maybe ','I guess ','Sorry, but ','Um, ','Not sure, but ','I could be wrong, but ','Well, '],
+  post:['~, I guess.','~, maybe?',"~, if that's okay.",'~, sorry.','~, or something.','~, I think.','~... I don\'t know.','~, probably.']},
+ excited:{name:'Excited',note:'Enthusiastic: bigger words, intensifiers in caps, exclamation marks and bubbly openers and closers.',
+  ai:'enthusiastic and excited, with lots of energy and exclamation marks',
+  L:[TB([["good","fantastic"],["great","amazing"],["nice","wonderful"],["cool","awesome"],["very","incredibly"],["really","absolutely"],["interesting","fascinating"],["happy","thrilled"],["glad","thrilled"],["big","huge"],["thanks","thanks so much"],["yes","yes, absolutely"]]),
+   TRX(/(\p{L}{2,}['’)]*)\.(?=\s|$)/gu,(m,a)=>/^(?:etc|vs|eg|ie|dr|mr|mrs|ms)$/i.test(a)?m:a+'!'),
+   TRX(/\b(?:so|totally|absolutely|incredibly|amazing|fantastic|awesome|wonderful|huge|thrilled)\b/gi,m=>m.toUpperCase())],
+  pre:['Wow! ','Oh my gosh, ','Great news: ','Guess what? ','Okay, wow. ','Amazing! ','Yes! '],
+  post:[' So exciting!'," I can't wait!",' This is huge!',' Best. Day. Ever.',' Woohoo!',"  I'm pumped!","  Let's go!"]},
+ deadpan:{name:'Deadpan',note:'Flat and neutral: removes exclamation marks, emoji, intensifiers and shouting, and swaps emotional words for dry ones.',cap:1,
+  ai:'flat deadpan and emotionless, with no exclamation marks and no emotional words',
+  L:[CONTR,
+   TRX(/!+/g,()=>'.'),
+   TRX(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F]|(^|\s)[:;]-?[)(DPp](?=\s|$)/gu,(m,a)=>a||''),
+   TRX(/\b[A-Z]{5,}\b/g,m=>m.toLowerCase()),
+   TB([["amazing","adequate"],["awesome","acceptable"],["fantastic","satisfactory"],["wonderful","fine"],["great","acceptable"],["terrible","suboptimal"],["awful","suboptimal"],["horrible","suboptimal"],["I love","I somewhat prefer"],["I hate","I dislike"],["excited","aware"],["thrilled","informed"],["furious","displeased"],["angry","displeased"],["sad","unenthusiastic"],["happy","content"],["heartbroken","disappointed"],["obsessed","interested"],["incredible","notable"]]),
+   TRX(FILL,()=>'')],
+  pre:['Noted. ','For the record, ','As it stands, ','Observation: ','In summary, '],
+  post:[' That is all.',' No further comment.',' Make of that what you will.',' Proceed accordingly.',' It is what it is.']},
+ urgent:{name:'Urgent',note:'Everything is due now: soon becomes immediately, tomorrow becomes today, key words go in caps, with alarm-bell openers and closers.',
+  ai:'urgent and time-critical, demanding immediate action',
+  L:[TB([["later","now"],["tomorrow","today"],["next week","this week"],["next month","this week"],["soon","immediately"],["when you can","immediately"],["when you have time","immediately"],["whenever","immediately"],["no rush","time-sensitive"],["eventually","immediately"],["sometime","today"],["at some point","today"],["as soon as possible","immediately"],["as soon as","the moment"],["I need","I urgently need"],["we need","we urgently need"],["important","critical"],["problem","critical issue"],["issue","critical issue"],["deadline","hard deadline"]]),
+   TRX(/(\p{L}{2,}['’)]*)\.(?=\s|$)/gu,(m,a)=>/^(?:etc|vs|eg|ie|dr|mr|mrs|ms)$/i.test(a)?m:a+'!'),
+   TRX(/\b(?:urgent|urgently|immediately|now|today|critical|deadline|asap)\b/gi,m=>m.toUpperCase())],
+  pre:['URGENT: ','Action required: ','Immediate attention needed: ','Time-sensitive: ','Drop everything: ','Priority one: '],
+  post:[' Respond immediately.',' Time is critical.',' Do not delay.',' This cannot wait.',' Reply as soon as you see this.',' Deadline is today.']},
+ apologetic:{name:'Apologetic',note:'Sorry for everything: apologetic openers, "I\'m sorry, but" before requests and refusals, and pleading closers.',
+  ai:'very apologetic, constantly saying sorry',
+  L:[TB([["I need","I'm sorry to ask, but I need"],["I want","I'm sorry, but I want"],["can you","I'm sorry to ask, but could you"],["could you","I'm sorry to ask, but could you"],["I can't","I'm sorry, I can't"],["I cannot","I'm so sorry, I cannot"],["I won't","I'm sorry, I won't"],["I don't","I'm afraid I don't"],["I didn't","sorry, I didn't"],["problem","trouble"]]),
+   TRX(/(^|[.!?]\s+|\n[ \t]*)No\b/g,(m,a)=>a+"I'm sorry, no")],
+  pre:['Sorry to bother you, ',"I'm so sorry, but ",'Apologies in advance, ',"I hate to ask, but ",'Forgive me, ','Sorry, '],
+  post:[' Sorry again.',' I really apologize.',' Sorry for the trouble.',' Please forgive me.',' My apologies.',' I feel terrible about it.',' Sorry, sorry.']},
+ sarcastic:{name:'Sarcastic',note:'Dry sarcasm: puts the positive words in scare quotes and adds eye-rolling openers and closers.',
+  ai:'dripping with sarcasm, saying the opposite of what is meant',
+  L:[TB([["of course","oh, of course"],["thanks","thanks a million"],["thank you","thank you so very much"]]),
+   TRX(/\b(?:great|good|wonderful|amazing|fantastic|perfect|brilliant|genius|smart|nice|awesome|helpful|fun|easy|obvious)\b/gi,m=>'\u201C'+m+'\u201D'),
+   TRX(/(\p{L}{2,}['’)]*)\.(?=\s|$)/gu,(m,a)=>TXR()<.25&&!/^(?:etc|vs|eg|ie|dr|mr|mrs|ms)$/i.test(a)?a+'...':m)],
+  pre:['Oh, sure. ','Oh great, ','Wow, ','Because obviously, ','Ah yes, ','Shocking: ','Clearly, '],
+  post:[' Truly riveting.',' Wow, who knew.',' Thrilling.',' What a surprise.',"  I'm absolutely thrilled.",' Groundbreaking stuff.',' Never saw that coming.',' How original.']}
+};
+const TN={formal:'Formal',casual:'Casual',simple:'Simplify'};
+Object.keys(TX).forEach(k=>TN[k]=TX[k].name);
+function toneX(t,p,k,r,q){
+ const T=TX[k],M=mask(t,q);let x=M.t;p/=100;TXR=r;
+ if(!(p>0))return{segs:[[t,0]]};
+ const seen=aanSet(x);
+ T.L.forEach((P,i)=>{const pr=Math.min(1,Math.max(0,(p*1.25-i*.14)/.3));if(pr<=0)return;x=x.replace(P.re,(...a)=>r()<pr?(P.f(...a)??a[0]):a[0])});
+ /* openers and closers, spread evenly over the sentences (the first gets an opener, the last a closer) */
+ const sen=[],RS=/([^.!?\n]+)([.!?]*)/g;let mm;
+ while((mm=RS.exec(x)))sen.push({a:mm[1],b:mm[2],off:mm.index,end:RS.lastIndex});
+ const body=sen.map((z,i)=>/\p{L}/u.test(z.a)?i:-1).filter(i=>i>=0),preSet=new Set(),postSet=new Set();
+ /* openers skip greetings, questions and one-word bits; closers skip questions and ellipses */
+ const pc=body.filter(i=>sen[i].b!=='?'&&!/\?/.test(sen[i].b)&&!GREET.test(sen[i].a.trim())&&(sen[i].a.match(/\p{L}+/gu)||[]).length>=3);
+ if(T.pre&&pc.length){const kk=Math.max(p>=.35?1:0,stoch(pc.length*p*p*.9,r));spreadIdx(pc.length,kk,r,0).forEach(i=>preSet.add(pc[i]))}
+ const pe=body.filter(i=>/^[.!]$/.test(sen[i].b));
+ if(T.post&&pe.length){const kk=Math.max(p>=.5?1:0,stoch(pe.length*Math.min(1,p*p*1.05),r));spreadIdx(pe.length,kk,r,pe.length-1).forEach(i=>postSet.add(pe[i]))}
+ const nPre=bag(T.pre,r),nPost=bag(T.post,r);let out='',cur=0;
+ sen.forEach((z,i)=>{
+  out+=x.slice(cur,z.off);cur=z.end;
+  const L=z.a.match(/^\s*/)[0];let S=z.a.slice(L.length);
+  if(!S){out+=z.a+z.b;return}
+  let pre='',post='',b=z.b;
+  if(preSet.has(i)){pre=nPre();if(/\bbut $/.test(pre)&&/\bbut\b/i.test(S)){pre=nPre();if(/\bbut $/.test(pre))pre=''}if(pre&&!/[.!?:]\s$/.test(pre))S=lowS(S)}
+  if(postSet.has(i)){post=nPost();if(post[0]==='~'){if(b==='.'||b===''){b='';post=post.slice(1)}else post=''}}
+  out+=L+pre+S+b+post});
+ x=out+x.slice(cur);
+ /* tidy: spacing, doubled punctuation, a / an after swaps, capitals */
+ x=x.replace(/ {2,}/g,' ').replace(/^ +/gm,'').replace(/ +(\.(?!\.)|[,!?;:])/g,'$1').replace(/,\s*,/g,',').replace(/,\s*([.!?])/g,'$1').replace(/^[,;]\s*/gm,'').replace(/\b(please|kindly)(,?\s+)(?:please|kindly)\b/gi,(m,a)=>a);
+ x=aanFix(x,seen);
+ if(T.cap)x=x.replace(/(^|[.!?]\s+|\n[ \t]*)(["\u201C(]?)([a-z])/g,(m,a,qq,c,off,s)=>/(?:e\.g|i\.e|vs|etc|dr|mr|mrs|ms)\.\s+$/i.test(s.slice(Math.max(0,off-8),off+a.length))?m:a+qq+c.toUpperCase());
+ return{segs:[[M.un(x),0]]}}
 function cleanup(t,q){const M=mask(t,q);let x=M.t,n=0;
  const c=(re,f)=>{x=x.replace(re,(...a)=>{const o=f(...a);if(o!==a[0])n++;return o})};
  c(/\b([A-Za-z']+)(?:\s+\1\b)+/gi,(m,a)=>a);
@@ -1456,9 +1600,9 @@ function aiSpec(c){
    temp:.2,outWords:t};
  }
  if(c.tab==='tone'){
-  const m=c.nmode,d=AIDEG(v),what={formal:'more formal and professional',casual:'more casual and friendly, like talking to a friend',simple:'simpler and easier to read, with shorter sentences and everyday words'}[m]||'different in tone';
-  return{ok:true,id:'tone:'+m,tkey:'tone:'+m,name:m[0].toUpperCase()+m.slice(1)+' '+v+'%',what:'make the tone '+d+' '+what.split(',')[0],
-   instr:'Make the text '+d+' '+what+'.'+AIKEEP,temp:m==='casual'?.3:.2,outWords:n*(m==='simple'?1.2:1.3)};
+  const m=c.nmode,d=AIDEG(v),what=({formal:'more formal and professional',casual:'more casual and friendly, like talking to a friend',simple:'simpler and easier to read, with shorter sentences and everyday words'}[m])||(TX[m]&&TX[m].ai)||'different in tone';
+  return{ok:true,id:'tone:'+m,tkey:'tone:'+m,name:(TN[m]||m)+' '+v+'%',what:'make the tone '+d+' '+what.split(',')[0],
+   instr:'Make the text '+d+' '+what+'.'+AIKEEP,temp:TX[m]?.35:m==='casual'?.3:.2,outWords:n*(m==='simple'?1.2:1.3)};
  }
  if(c.tab==='pers'){
   const nm=(typeof PN!=='undefined'&&PN[c.pk])||c.pk,d=v<35?'with a light touch':v<70?'with a clear but moderate style':'fully committing to the style';
@@ -1494,6 +1638,8 @@ const S={
 };
 S.tclean=["i think  the the meeting is at noon ,but i'm not sure.we should check with the team  before we leave.  maybe i can call them tomorrow","hello everyone ,thanks for coming.please remember to bring your laptop  and your your notes. the schedule is on the board ,and i will send the slides later","we went to the park yesterday.it was sunny and and warm ,so we stayed for hours.  i had a great time"];
 const NOTE={size:'Cuts or pads the text by this % of its length. Enlarging only pads the wording; it adds no new facts.',tadd:'% of the words that get a typo. Changed words are highlighted.',tfix:'Fixes misspelled words with the built-in dictionary, plus common grammar slips in American English: their/there, your/you\'re, its/it\'s, would of, a/an, verb agreement, repeated words, capitals and spacing. Names, ALL-CAPS words, URLs and numbers are left alone. Changes are highlighted.',pers:'Rewrites the text in a voice. It adds the voice\'s own words and phrases and also removes what that voice would never say (Negative Nancy drops every positive word, Positive Poly every negative one, the Syllable eater chews syllables out, the Syllable adder stuffs extra ones in). Lower strength gives a lighter touch.',tclean:'Fixes spacing, repeated words, a lowercase "i" and missing capitals. It does not touch spelling.',tools:'One-click text transforms. Use Reroll to change the Zalgo effect.',tone_formal:'Expands contractions and slang and swaps plain words for formal ones.',tone_casual:'Adds contractions, slang and chat shortcuts.',tone_simple:'Swaps fancy words for plain ones and splits long sentences.'};
+Object.keys(TX).forEach(k=>NOTE['tone_'+k]=TX[k].note);
+$('#nk').innerHTML=Object.keys(TN).map(k=>`<option value="${k}">${TN[k]}</option>`).join('');
 let tab='size',dir=-1,tmode='add',nmode='formal',plain='',timer,last='',dfail=false;
 const isSample=v=>!v.trim()||Object.values(S).some(a=>a.includes(v));
 const pickS=()=>last=pick(S[tab==='tadd'&&tmode!=='add'?(tmode==='fix'?'tfix':'tclean'):tab==='tone'?'size':tab==='tools'?'pers':tab].filter(x=>x!==last),Math.random);
@@ -1568,7 +1714,7 @@ $('#pp').onchange=e=>{const p=PRE[e.target.value];if(p){PIPE=p.map(s=>({...s}));
 {if(lv('fg')==='0'){FIXOPT.gram=false;$('#fg').checked=false}if(lv('fu')==='0'){FIXOPT.us=false;$('#fu').checked=false}
  $('#fg').addEventListener('change',()=>{FIXOPT.gram=$('#fg').checked;sv('fg',FIXOPT.gram?'1':'0');run()});
  $('#fu').addEventListener('change',()=>{FIXOPT.us=$('#fu').checked;sv('fu',FIXOPT.us?'1':'0');run()})}
-document.querySelectorAll('#nseg button').forEach(b=>b.onclick=()=>{nmode=b.dataset.m;document.querySelectorAll('#nseg button').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-pressed',String(on))});run()});
+$('#nk').addEventListener('change',()=>{nmode=$('#nk').value;run()});
 const MAXLOAD=2*1024*1024,TEXTRE=/\.(txt|md|csv|log|srt|json|html?)$/i;const loadText=f=>{if(!f)return;if(f.size>MAXLOAD){$('#stat').textContent='File too large (max 2 MB): '+f.name;return}if(f.type&&!f.type.startsWith('text/')&&!TEXTRE.test(f.name)){$('#stat').textContent='Not a text file: '+f.name;return}f.text().then(v=>setIn(v));$('#fl').value=''};
 $('#ld').onclick=()=>$('#fl').click();$('#fl').onchange=e=>loadText(e.target.files[0]);
 $('#in').addEventListener('dragover',e=>e.preventDefault());
