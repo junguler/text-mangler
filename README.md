@@ -1,8 +1,8 @@
 # text-mangler
 a single page that takes some text and messes with it in every way i could think of, shrink it, change its tone, sprinkle typos on it, make it sound like a pirate or just run a boring exact tool on it, built by going back and forth with a few different llms until it stopped breaking, the page has 5 tabs
 
-* shrink / enlarge: cut or pad the text by a percentage, shrinking takes the cheapest edits first (filler, wordy phrases, plain words, trailing clauses, least important sentences, then shortcuts and vowels) and spreads them across the text, enlarging uses fuller words, connectors, doublets and restatements without adding facts, moving the slider only adds or removes edits so the text doesn't reshuffle
-* tone: 44 tones in 4 groups, register (formal, casual, simplify, business, academic, eloquent, bureaucratic, objective), manner (polite, blunt, friendly, diplomatic, commanding, persuasive, cautious, evasive), emotion (excited, deadpan, urgent, apologetic, anxious, angry, heartfelt, grateful, affectionate, nostalgic, dramatic, empathetic, reassuring, encouraging) and attitude (confident, hesitant, sarcastic, optimistic, pessimistic, skeptical, condescending, humble, boastful, defensive, dismissive, curious, playful, mysterious), every tone runs the same layers as a personality (word ladders, removals, phrase tables, sentence rewrites, openers and closers) and the slider is how hard it pushes
+* shrink / enlarge: cut or pad the text by a percentage, cheapest edits first and spread over the text, the slider only adds or removes edits so the text doesn't reshuffle
+* tone: 44 tones in 4 groups (register, manner, emotion, attitude), each one runs the same layers as a personality, the slider is how hard it pushes
 * typos: add typos by percentage, fix typos (dictionary + american english grammar, works offline) or clean up spacing and capitals
 * personality: 88 voices like pirate, wizard, drunk, negative nancy, positive poly, syllable eater and syllable adder, strength slider goes from a light touch to all out
 * tools: 115 exact one click tools, case, reverse, encode, sort lines, word counts and so on
