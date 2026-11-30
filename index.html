@@ -1197,6 +1197,47 @@ Object.assign(PS,{
 });
 Object.assign(PN,{sage:'Backwards sage',lisper:'Lisper',spooner:'Spoonerist',malaprop:'Malapropist',telegram:'Telegram',headline:'Newspaper headline',minimal:'Minimalist',blunt:'Brutally blunt',sleepy:'Sleepy',caffeine:'Over-caffeinated',echo:'Echo',pauser:'Dramatic pauser',hedger:'Hedger',pedant:'Pedant',passive:'Passive-aggressive',cat:'Cat',gamer:'Gamer',hipster:'Hipster',startup:'Startup founder',dad:'Dad',wine:'Wine snob',tour:'Tour guide',captain:'Space captain',crier:'Town crier',diva:'Theater diva',villain:'Supervillain',scientist:'Mad scientist',hangry:'Hangry',deduce:'Deductive detective',auction:'Auctioneer',fortune:'Fortune teller',philosopher:'Philosopher'});
 Object.assign(PD,{sage:'a wise old sage who speaks in inverted sentences, putting the object first (Patience, you must learn)',lisper:'someone with a lisp who turns s and z into th',spooner:'a speaker who swaps the first sounds of neighboring words (spoonerisms)',malaprop:'a confident speaker who keeps using the wrong but similar-sounding word or phrase',telegram:'a telegram: all caps, no articles or small words, every sentence ends with STOP',headline:'a newspaper headline: terse, present tense, no articles, dramatic',minimal:'a minimalist who cuts every unnecessary adjective, adverb and filler word',blunt:'a brutally blunt person with no politeness, no hedging and no filler',sleepy:'a sleepy person yawning, trailing off and wanting five more minutes',caffeine:'someone over-caffeinated, talking fast in run-on sentences',echo:'a voice in a cave: the last word of every sentence echoes back',pauser:'a speaker who makes long dramatic pauses... between... words',hedger:'someone who hedges everything with maybe, sort of and I could be wrong',pedant:'a pedantic know-it-all who says well, actually and corrects small details',passive:'a passive-aggressive coworker: sweet words with a sting underneath',cat:'a cat who is bored, superior and expects tribute',gamer:'an online gamer using gaming slang like GG, noob and lag',hipster:'a hipster who liked everything before it was cool, in lower case',startup:'a startup founder full of buzzwords like disrupt, pivot and 10x',dad:'a dad with dad jokes who calls everyone champ or kiddo',wine:'a wine snob describing everything like a tasting note',tour:'a tour guide pointing things out to a group',captain:'a starship captain dictating a log entry',crier:'a medieval town crier proclaiming news',diva:'a theater diva who makes everything dramatic, darling',villain:'a cartoon supervillain gloating about the master plan',scientist:'a mad scientist excited about experiments',hangry:'someone so hungry they are angry at everything',deduce:'a Victorian detective who deduces everything and finds it elementary',auction:'a fast-talking auctioneer calling out bids',fortune:'a fortune teller reading omens in the stars',philosopher:'a philosopher who turns everything into a deep question'});
+
+/* ---- more voices (batch 4): accents, monsters, heroes, jobs ---- */
+Object.assign(PS,{
+ cockney:{sw:"friend:mate,friends:mates,hello:'ello,hi:'ello,yes:yeah,no:nah,money:dosh,very:proper,really:proper,good:blinding,great:cracking,bad:rubbish,stairs:apples and pears,phone:dog and bone,face:boat race,wife:trouble and strife,look:butcher's,tea:rosie lee,nonsense:cobblers,home:drum,mother:mum,idiot:berk,children:nippers,food:nosh,police:old bill,about:abaht,what:wot,head:loaf",rx:[[/ing\b/gi,"in'"]],
+  pre:["Oi! ","Blimey, ","Cor, ","Gawd, ","Listen, guv, "],post:[" Innit."," Straight up, guv."," Know what I mean?"," Bob's your uncle."," Cheers, mate."],mid:["innit","mate","guv"]},
+ aussie:{sw:"hello:g'day,hi:g'day,friend:mate,friends:mates,very:bloody,really:fair dinkum,yes:yeah nah,no:nah,great:ripper,good:beaut,bad:dodgy,afternoon:arvo,breakfast:brekkie,barbecue:barbie,mosquito:mozzie,sunglasses:sunnies,tired:knackered,angry:ropeable,crazy:mad as a cut snake,truck:ute,beer:coldie,drink:coldie,idiot:drongo,thanks:cheers,sandwich:sanger,vacation:holiday,gas:petrol",rx:[],
+  pre:["G'day, ","Strewth, ","Crikey, ","Right, ","Fair go, "],post:[" No worries."," She'll be right."," Too easy, mate."," Bloody oath."," Good on ya."],mid:["mate","reckon","fair dinkum"]},
+ scot:{sw:"yes:aye,no:nae,hello:hullo,small:wee,little:wee,child:wee bairn,children:bairns,church:kirk,girl:lass,boy:lad,girls:lasses,boys:lads,beautiful:bonnie,pretty:bonnie,home:hame,from:fae,do not:dinnae,does not:doesnae,cannot:cannae,can't:cannae,don't:dinnae,won't:willnae,isn't:isnae,didn't:didnae,about:aboot,out:oot,house:hoose,down:doon,very:awfy,really:awfy,good:braw,great:braw,idiot:numpty,cold:baltic,drink:dram,friend:pal,lake:loch",rx:[],
+  pre:["Och, ","Aye, ","Listen, ","Haud yer wheesht, "],post:[" Aye."," Och, it's braw."," Dinnae fash."," That's the truth."," Wheesht now."],mid:["och","aye","ken"]},
+ canadian:{sw:"sorry:soory,yes:yeah,hello:hey there,friend:buddy,very:pretty,really:super,great:beauty,good:not bad,excuse me:sorry,beer:two-four,coffee:double-double,money:loonies,bathroom:washroom,vacation:holiday,thanks:thanks eh",rx:[],
+  pre:["Sorry, ","Oh, ","Well, ","Hey, ","Okay, "],post:[" Eh?"," Sorry about that."," Right, eh?"," No worries, bud."," Pretty good, eh."," Sorry."],mid:["eh","sorry","bud"]},
+ mobster:{sw:"friend:paisan,friends:paisans,hello:how you doin',hi:how you doin',money:cheddar,boss:the don,police:the feds,kill:whack,dead:sleeping with the fishes,steal:borrow,problem:situation,yes:capisce,no:fuggedaboutit,very:real,really:real,stupid:mook,idiot:mook,job:racket,business:operation,tell:let you in on",rx:[],
+  pre:["Listen, ","Hey, ","See, ","Here's the thing: ","Nothin' personal, "],post:[" Capisce?"," Fuggedaboutit."," You hear me?"," Nothin' personal."," That's how it is."],mid:["you know","capisce","see"]},
+ vampire:{rm:'excl,caps',sw:"hello:good evening,hi:good evening,morning:evening,day:night,sun:accursed sun,sunny:blinding,coffee:blood,red:crimson,drink:sip,food:nourishment,friend:mortal acquaintance,friends:mortal acquaintances,people:mortals,person:mortal,old:centuries old,tired:weary,garlic:abomination,tomorrow:tomorrow night,today:tonight,home:crypt,house:castle,bed:coffin,die:perish,yes:indeed,no:never",rx:[],
+  pre:["Ah, ","Mortal, ","Welcome... ","Hmm, "],post:[" The night is young."," I have waited centuries."," Mwah... blood."," How delicious."," I vant to know more."],mid:["mortal","indeed","darling"]},
+ zombie:{rm:'excl',sw:"hello:uhhh,hungry:BRAINS,food:brains,eat:eat brains,friend:friend (tasty),people:brains,tired:rotting,walk:shamble,go:shamble,run:lurch,think:brain,mind:brains,head:brains,tasty:brainy,smart:brainy",rx:[],
+  pre:["Uhhh... ","Braaains... ","Hnnngh. ","Graaah. "],post:[" Braaains."," Uhhhh."," *groans*"," Hungry."," *shambles away*"],mid:["uhh","brains","hnngh"],
+  fn:(w,r,s)=>w.length>3&&r()<s*.3?w.replace(/[aeiou]/i,m=>m+m+m):w},
+ ninja:{rm:'excl,caps,int',sw:"yes:hai,no:iie,friend:shadow ally,enemy:target,night:cover of night,fast:swift,quickly:silently,quiet:silent,loud:careless,go:vanish,leave:vanish,see:observe,seen:detected,hidden:unseen,home:the hidden village,boss:shogun,money:ryo,food:rations",rx:[],
+  pre:["Silently, ","From the shadows, ","Without a sound, ","The way of the shadow: "],post:[" Silence is the blade."," Then I vanished."," None saw me."," *smoke bomb*"," The shadows remember."],mid:["silently","unseen"]},
+ superhero:{sw:"friend:citizen,friends:citizens,problem:menace,trouble:peril,danger:peril,police:authorities,help:save the day,hello:greetings citizen,hi:greetings citizen,job:secret identity,work:secret identity,tired:powered down,strong:superhuman,fast:faster than a speeding bullet,tall:towering,city:Metropolis,enemy:arch-nemesis,thief:villain,rescue:save",rx:[],
+  pre:["Never fear! ","Up, up and away! ","Citizens, ","Behold! ","With great power... ","Fear not, "],post:[" Justice prevails!"," The day is saved!"," Truth. Justice. Always."," *dramatic cape flutter*"," Back to the secret lair."],mid:["citizens","fear not"]},
+ preacher:{sw:"hello:brothers and sisters,hi:brothers and sisters,friends:brothers and sisters,yes:amen,no:nay,good:blessed,great:glorious,bad:sinful,money:the root of all evil,wrong:sinful,help:deliverance,truth:the Gospel truth,love:the love of the Lord,people:the congregation,problem:a trial,tomorrow:on the Lord's day,life:the Lord's gift,tired:weary in spirit",rx:[],
+  pre:["Brothers and sisters, ","Can I get an amen? ","Hallelujah! ","Listen to me, church! ","The Lord says: "],post:[" Amen!"," Can I get a hallelujah?"," Praise be!"," Somebody say amen!"," The Lord provides."],mid:["amen","brothers and sisters"]},
+ cheerleader:{sw:"hello:hi hi hi,yes:yes yes yes,go:GO,team:TEAM,win:WIN,great:SO great,good:awesome,friends:squad,friend:bestie,very:SO,really:SO",rx:[[/\.(?=\s|$)/g,"!"]],
+  pre:["Ready? Okay! ","Gimme a G! ","Let's go! ","Okay team! ","Whoo! "],post:[" Go team!"," Who's got spirit? We've got spirit!"," Let's gooo!"," Give me a W-I-N!"," Whoo hoo!"],mid:["whoo","go team"],
+  fn:(w,r,s)=>w.length>3&&r()<s*.12?w.toUpperCase():w},
+ librarian:{rm:'excl,caps',sw:"loud:disruptive,quiet:silent,hello:welcome,hi:welcome,book:volume,books:volumes,look:consult,find:locate,late:overdue,borrow:check out,return:check in,read:peruse,money:late fees,problem:cataloguing error,idea:reference,talk:whisper,shout:disrupt the peace,phone:cellular device",rx:[],
+  pre:["Shh. ","Please keep your voice down. ","Kindly note: ","Patrons are reminded: "],post:[" Shh."," Please return by the due date."," Quiet, please."," Fines will apply."," This is a library."],mid:["kindly","quietly"]},
+ karen:{sw:"hello:excuse me,hi:excuse me,manager:the manager,problem:unacceptable situation,service:customer service,rude:SO rude,refund:full refund,coupon:valid coupon,child:my child,children:my children,price:outrageous price,expensive:outrageous,cheap:suspicious,good:acceptable,bad:unacceptable,great:barely acceptable,thanks:no thanks to you",rx:[],
+  pre:["Excuse me? ","I'd like to speak to the manager. ","This is unacceptable. ","I can't believe this. ","Do you know who I am? "],post:[" I want a refund."," I will be leaving a review."," I'm calling corporate."," Get me your manager."," This is NOT okay."],mid:["excuse me","unacceptable"],
+  fn:(w,r,s)=>w.length>4&&r()<s*.08?w.toUpperCase():w},
+ dm:{sw:"roll:roll for initiative,door:a heavy oak door,enemy:goblin,enemies:goblins,monster:a lurking beast,dark:pitch black,room:a dimly lit chamber,tavern:the Rusty Flagon,treasure:a glittering hoard,lucky:a natural 20,unlucky:a natural 1,fail:fail your saving throw,attack:make an attack roll,kill:slay,friend:your party member,friends:your party,money:gold pieces,boss:the dragon,problem:a trap",rx:[],
+  pre:["Roll for perception. ","You enter a dimly lit room. ","Suddenly, ","The dice decide: ","As your party advances, "],post:[" Roll initiative."," Make a saving throw."," What do you do?"," The dice do not lie."," Natural 20!"],mid:["suddenly","roll for it"]},
+ pilot:{rm:'excl,caps',sw:"hello:good afternoon ladies and gentlemen,hi:good afternoon folks,going to:we'll be,late:delayed,soon:shortly,problem:minor technical issue,bad:some turbulence,rough:turbulent,leave:depart,arrive:touch down,fast:cruising at altitude,weather:conditions",rx:[],
+  pre:["Ladies and gentlemen, ","This is your captain speaking. ","Folks, ","Flight attendants, ","We've begun our descent. "],post:[" Please remain seated."," Thank you for flying with us."," Seatbelts, please."," We expect a smooth ride."," Cabin crew, prepare for landing."],mid:["folks","shortly"]},
+ doctor:{sw:"hurts:presents with discomfort,pain:discomfort,sick:unwell,ill:unwell,tired:fatigued,headache:cephalalgia,stomach:abdomen,bad:concerning,good:encouraging,problem:condition,worry:concern,fix:treat,medicine:medication,pills:medication,hello:good morning,hi:good morning,doctor:physician,hurt:injured,hospital:clinic,eat:ingest,drink:hydrate,tell:advise,swelling:edema",rx:[],
+  pre:["Let's take a look. ","Based on the symptoms, ","I see. ","Hmm. ","On examination, ","Take a deep breath. "],post:[" Take two and call me in the morning."," Rest and fluids."," We'll run some tests."," Follow up in two weeks."," It's probably nothing."],mid:["I see","on examination"]}
+});
+Object.assign(PN,{cockney:'Cockney',aussie:'Aussie',scot:'Scot',canadian:'Canadian',mobster:'Mobster',vampire:'Vampire',zombie:'Zombie',ninja:'Ninja',superhero:'Superhero',preacher:'Preacher',cheerleader:'Cheerleader',librarian:'Librarian',karen:'Karen demanding the manager',dm:'Dungeon master',pilot:'Airline pilot',doctor:'Doctor'});
+Object.assign(PD,{cockney:'a London cockney who says guv, innit and rhyming slang',aussie:'an Australian who says g\'day, mate and no worries',scot:'a Scot who says aye, wee, och and dinnae',canadian:'a very polite Canadian who says sorry and eh',mobster:'a New York mobster who says capisce and fuggedaboutit',vampire:'an old courtly vampire who loves the night and hates the sun',zombie:'a groaning zombie obsessed with brains',ninja:'a silent ninja who speaks of shadows',superhero:'a caped superhero who saves the day and calls people citizens',preacher:'a fiery preacher who says amen and addresses the congregation',cheerleader:'a bubbly cheerleader shouting encouragement',librarian:'a strict librarian who shushes people and mentions fines',karen:'an entitled customer demanding to speak to the manager',dm:'a dungeon master narrating a fantasy adventure with dice rolls',pilot:'an airline pilot making a calm cabin announcement',doctor:'a calm doctor describing symptoms in clinical terms'});
 </script>
 <script>
 /* ===== register ladders =====
@@ -1984,6 +2025,65 @@ const TGROUPS=[
  ['Attitude',['confident','hesitant','sarcastic','optimistic','pessimistic','skeptical','condescending','humble','boastful','defensive','dismissive','curious','playful','mysterious']]];
 TGROUPS.forEach(g=>g[1].forEach(k=>{if(TX[k])TN[k]=TX[k].name}));
 Object.keys(TX).forEach(k=>{if(!TN[k])TN[k]=TX[k].name});
+
+/* ---- more tones (batch 3): smug, bitter, whiny, flirty, melancholic, solemn, suspicious, gentle ---- */
+Object.assign(TX,{
+ smug:{name:'Smug',note:'Self-satisfied: "naturally", "as I predicted", effortless wins.',
+  ai:'smug and self-satisfied, as if always proven right',ex:1,rm:'excl,hedge',
+  L:[TB([["of course","naturally"],["I knew","I always knew"],["won","won, as expected"],["easy","trivially easy"],["success","predictable success"],["lucky","skilled"],["again","once again"],["mistake","someone else's mistake"],["good","adequate"],["I did","I did, effortlessly"]]),
+   TRX(/(\p{L}{3,})\.(?=\s|$)/gu,(m,a)=>TXR()<.25?a+', obviously.':m)],
+  pre:['Naturally, ','As I predicted, ','Obviously, ','As anyone could see, ','Frankly, ','As I said, '],
+  post:[' As expected.',' Not that it was ever in doubt.',' You are welcome.',' I did say so.',' Naturally.',' Easy.'],
+  mid:['obviously','naturally','of course']},
+ bitter:{name:'Bitter',note:'Resentful: "must be nice", so-called friends, backhanded thanks.',
+  ai:'bitter and resentful, with backhanded remarks',ex:1,rm:'excl,emoji',
+  L:[TB([["thank you","no thanks to anyone"],["congratulations","good for you I guess"],["lucky","privileged"],["won","got lucky and won"],["nice","fine for some"],["friend","so-called friend"],["friends","so-called friends"],["gift","so-called gift"],["help","help (eventually)"],["new","overpriced new"]])],
+  pre:['Oh, sure. ','Of course. ','Whatever. ','Naturally. ','Must be nice. ','Fine. '],
+  post:[' Must be nice.',' Some of us noticed.',' Not that anyone asked.',' I am not bitter.',' Nobody remembers.',' Same as ever.'],
+  mid:['of course','naturally','as usual']},
+ whiny:{name:'Whiny',note:'Complaining and stretched words: "it\'s not fair", "sooo tired".',
+  ai:'whiny and complaining, with stretched-out words',co:1,rm:'hedge',
+  L:[TB([["tired","SO tired"],["hard","so hard"],["I need","I NEED"],["again","AGAIN"],["now","right NOW"],["boring","so boooring"],["unfair","SO unfair"],["too much","waaay too much"],["have to","HAVE to"]]),
+   TRX(/\b(so|too|why|really|never|always)\b/gi,m=>TXR()<.5?stretch(m,TXR):m)],
+  pre:['Ugh, ','But why? ',"It's not fair. ",'Seriously? ','Noooo, ','Waaah, '],
+  post:[" It's not fair!",' Why me?'," I don't want to.",' That is so unfair.',' *sniffles*',' Make it stop.'],
+  mid:['ugh','like','seriously']},
+ flirty:{name:'Flirty',note:'Playful charm, winks and compliments.',
+  ai:'playful and flirty, with light teasing and compliments',co:1,rm:'caps',
+  L:[TB([["hello","well hello there"],["hi","hey you"],["good","gorgeous"],["great","stunning"],["nice","lovely"],["thanks","you're too kind"],["meeting","little rendezvous"],["meet","rendezvous"],["friend","darling"],["tonight","tonight, just us"]])],
+  pre:['Well hello. ','Oh, you. ','Mmm, ','Between you and me, ',"Don't tell anyone, ",'Hey you, '],
+  post:[' ;)',' Just saying, cutie.',' Call me.',' Wink wink.',' You know you like it.',' Care to join me?'],
+  mid:['darling','between us','mmm']},
+ melancholic:{name:'Melancholic',note:'Wistful and gray: fading light, fleeting joy, trailing ellipses.',
+  ai:'melancholic and wistful, with a quiet sadness',ex:1,rm:'excl,caps',
+  L:[TB([["sun","pale sun"],["day","gray day"],["morning","gray morning"],["rain","soft rain"],["happy","wistful"],["joy","fleeting joy"],["laughed","laughed, once"],["gone","long gone"],["summer","a summer long gone"],["friend","old friend"],["tomorrow","tomorrow, perhaps"],["love","a quiet love"]]),
+   TRX(/(\p{L}{3,})\.(?=\s|$)/gu,(m,a)=>TXR()<.3?a+'...':m)],
+  pre:['Sigh. ','Alas, ','Somehow, ','In the gray light, ','As the rain fell, ','Quietly, '],
+  post:[' And so it fades.',' Such is life.',' Nothing lasts.',' The rain keeps falling.',' Time moves on.',' It was never the same.'],
+  mid:['somehow','quietly','perhaps']},
+ solemn:{name:'Solemn',note:'Grave and ceremonial: "let it be recorded", no jokes.',
+  ai:'solemn, grave and ceremonial, with no humor',ex:1,rm:'excl,slang,emoji,intj,ellip',
+  L:[TB([["hi","greetings"],["hello","good day"],["party","ceremony"],["funny","unbecoming"],["joke","levity"],["okay","very well"],["yes","so it is"],["no","it is not so"],["died","passed"],["dead","departed"],["start","commence"],["end","conclude"]])],
+  pre:['Let it be recorded: ','With due solemnity, ','Let us pause: ','In all seriousness, ','It is with gravity that we note that '],
+  post:[' Let that be remembered.',' We bow our heads.',' May it be so.',' A moment of silence.',' So it is written.'],
+  mid:['in all seriousness','it must be said']},
+ suspicious:{name:'Suspicious',note:'Doubts every detail: "claimed", "conveniently", "who benefits?".',
+  ai:'suspicious and distrustful, doubting every detail',ex:1,rm:'excl,emoji,caps',
+  L:[TB([["said","claimed"],["says","claims"],["told","insisted"],["nice","suspiciously nice"],["friendly","suspiciously friendly"],["free","allegedly free"],["offer","suspicious offer"],["just","conveniently"],["suddenly","very suddenly"],["accident","accident (was it?)"],["perfect","too perfect"],["happened","conveniently happened"]])],
+  pre:['Hmm. ','Interesting. ','Why would they say that? ','Funny, that. ','Coincidence? ','Convenient. '],
+  post:[' Very convenient.',' I am watching.',' Suspicious.',' Who benefits?',' Funny how that works.',' I have my doubts.'],
+  mid:['allegedly','conveniently','supposedly']},
+ gentle:{name:'Gentle',note:'Soft, unhurried wording with no pressure.',
+  ai:'gentle, soft and unhurried, never pushing',co:1,rm:'excl,caps',
+  L:[TB([["must","might want to"],["need to","could"],["should","could"],["hurry","take your time"],["quickly","gently"],["now","when you are ready"],["stop","pause"],["wrong","a little off"],["hard","a bit tricky"],["bad","not ideal"],["failed","did not quite work"],["problem","small bump"],["mistake","small slip"],["angry","a little upset"]]),SOFTEN_BANG],
+  pre:['Softly, ','If you like, ','Take your time. ','Gently now, ','No rush: ','It is okay. '],
+  post:[' Be kind to yourself.',' Take all the time you need.',' There is no hurry.',' Breathe.',' You are doing fine.',' Gently, gently.'],
+  mid:['gently','if you like','no rush']}
+});
+TGROUPS[1][1].push('gentle');
+TGROUPS[2][1].push('melancholic','solemn');
+TGROUPS[3][1].push('smug','bitter','whiny','flirty','suspicious');
+['smug','bitter','whiny','flirty','melancholic','solemn','suspicious','gentle'].forEach(k=>TN[k]=TX[k].name);
 /* ===== tools.js ===== */
 function cleanup(t,q){const M=mask(t,q);let x=M.t,n=0;
  const c=(re,f)=>{x=x.replace(re,(...a)=>{const o=f(...a);if(o!==a[0])n++;return o})};
@@ -2175,6 +2275,38 @@ TG.Encode.push('urld','htmld','hexd','bind','morsed','asc','uni','brl','caesar')
 TG.Lines.push('sortlen','dupes','single','indent','unindent','quote','wordlines','sents','csv','splitc','dbl','sortw','letters');
 TG.Analyze.push('stats','longw','lenfreq','charfreq','syls','numw','roman','urls','emails','nums','tags','palin','sortl','uniqw');
 TG.Clean=['straight','curly','dashes','zw','noacc','ascii','noemoji','nopunct','nodig','tab2sp'];
+
+/* ---- more tools (batch 4) ---- */
+Object.assign(TOOLS,{
+ rot47:['ROT47',s=>s.replace(/[!-~]/g,c=>String.fromCharCode(33+(c.charCodeAt(0)-33+47)%94)),0],
+ a1z26:['A1Z26 (letters to numbers)',s=>s.split('\n').map(l=>l.split(/\s+/).map(w=>Array.from(w.toLowerCase()).filter(c=>c>='a'&&c<='z').map(c=>c.charCodeAt(0)-96).join('-')).filter(Boolean).join(' / ')).join('\n'),0],
+ uesc:['Unicode escapes (\\uXXXX)',s=>Array.from(s,c=>{const k=c.codePointAt(0);return k<128?c:k>0xFFFF?'\\u{'+k.toString(16)+'}':'\\u'+k.toString(16).padStart(4,'0')}).join(''),0],
+ jsonesc:['JSON string escape',s=>JSON.stringify(s),0],
+ octal:['Text to octal',s=>bytesOf(s).map(b=>b.toString(8).padStart(3,'0')).join(' '),0],
+ squared:['🄰 Squared letters',s=>Array.from(s,c=>/^[a-z]$/i.test(c)?String.fromCodePoint(0x1F130+c.toUpperCase().charCodeAt(0)-65):c).join(''),1],
+ ransom:['rANsOm nOTe',(s,r)=>s.replace(/[A-Za-z]/g,c=>{const k=r();return k<.4?c.toUpperCase():k<.8?c.toLowerCase():fancy(c,0x1D5D4,0x1D5EE,0)}),1],
+ stutterize:['St-stutter',(s,r)=>s.replace(/\b\p{L}{3,}/gu,w=>r()<.2?w[0]+'-'+w:w),1],
+ hashtag:['#Hashtagify',perLine(l=>TW(l).length?'#'+TW(l).map(cap1).join(''):l),0],
+ uniqc:['Count duplicate lines',s=>{const m=new Map();s.split('\n').filter(l=>l.trim()).forEach(l=>m.set(l,(m.get(l)||0)+1));return [...m].sort((a,b)=>b[1]-a[1]).map(([l,n])=>n+'  '+l).join('\n')},0],
+ rndline:['Pick a random line',(s,r)=>{const a=s.split('\n').filter(l=>l.trim());return a.length?a[Math.floor(r()*a.length)]:''},0],
+ shufflew:['Shuffle words',(s,r)=>shuf(s.split(/\s+/).filter(Boolean),r).join(' '),0],
+ longline:['Longest and shortest line',s=>{const a=s.split('\n').filter(l=>l.trim());if(!a.length)return '(no lines)';const B=a.reduce((x,y)=>y.length>x.length?y:x),S=a.reduce((x,y)=>y.length<x.length?y:x);return 'Longest ('+B.length+'): '+B+'\nShortest ('+S.length+'): '+S},0],
+ bigrams:['Top word pairs',s=>{const w=wordsOf(s).map(x=>x.toLowerCase()),m=new Map();for(let i=0;i+1<w.length;i++){const k=w[i]+' '+w[i+1];m.set(k,(m.get(k)||0)+1)}return listOr([...m].filter(([,n])=>n>1).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).slice(0,30).map(([k,n])=>n+'  '+k))},0],
+ repeats:['Find repeated words',s=>listOr(uniqList(s.match(/\b([A-Za-z']+)\s+\1\b/gi)||[])),0],
+ sentlen:['Words per sentence',s=>s.split('\n').flatMap(l=>l.split(/(?<=[.!?])\s+/)).filter(x=>x.trim()).map(x=>{const t=x.trim();return wordsOf(t).length+'  '+t.slice(0,60)+(t.length>60?'\u2026':'')}).join('\n'),0],
+ capsw:['List ALL-CAPS words',s=>listOr(uniqList(s.match(/\b\p{Lu}{2,}\b/gu)||[])),0],
+ collapse:['Collapse all whitespace',s=>s.replace(/\s+/g,' ').trim(),0],
+ nourls:['Remove links',s=>s.replace(/(?:https?:\/\/|www\.)[^\s<>"')\]]+/gi,'').replace(/ {2,}/g,' '),0],
+ nohtml:['Strip HTML tags',s=>s.replace(/<(script|style)[\s\S]*?<\/\1>/gi,'').replace(/<[^>]+>/g,''),0],
+ nomd:['Strip Markdown',s=>s.replace(/^#{1,6}\s+/gm,'').replace(/(\*\*|__)(.+?)\1/g,'$2').replace(/(\*|_)(.+?)\1/g,'$2').replace(/`([^`]+)`/g,'$1').replace(/!?\[([^\]]*)\]\([^)]*\)/g,'$1').replace(/^>\s?/gm,'').replace(/^\s*[-*+]\s+/gm,''),0],
+ nobrackets:['Remove (bracketed) text',s=>s.replace(/ ?\([^()\n]*\)| ?\[[^\[\]\n]*\]/g,''),0],
+ unixnl:['Unix line endings',s=>s.replace(/\r\n?/g,'\n'),0]
+});
+TG.Encode.push('rot47','a1z26','uesc','jsonesc','octal');
+TG.Style.push('squared','ransom','stutterize','hashtag');
+TG.Lines.push('uniqc','rndline','shufflew','longline');
+TG.Analyze.push('bigrams','repeats','sentlen','capsw');
+TG.Clean.push('collapse','nourls','nohtml','nomd','nobrackets','unixnl');
 /* ===== size engine v2: candidate edits, ranked by damage per character, picked greedily ===== */
 /* Every possible edit is a span replacement with a "rate" (how much meaning or readability it costs per character it saves or adds).
    The picker takes the cheapest edits first, charges more for piling edits into one sentence (so the damage spreads out),
