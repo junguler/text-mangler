@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#121212">
 <meta name="description" content="Text Mangler: shrink, enlarge, re-tone, typo and personality transforms for text, plus an optional AI that runs in your browser.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src data:; connect-src 'self' blob: https://cdn.jsdelivr.net; worker-src 'self' blob:; form-action 'none'; frame-ancestors 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src data:; connect-src 'self' blob: https://cdn.jsdelivr.net; worker-src 'self' blob:; form-action 'none'; base-uri 'none'">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23ffd100'/%3E%3Ctext x='8' y='12' font-size='11' font-family='monospace' font-weight='bold' text-anchor='middle' fill='%23000'%3ET%3C/text%3E%3C/svg%3E">
 <title>Text Mangler</title>
 <style>
@@ -59,6 +59,15 @@ input[type=checkbox]{width:20px;height:20px;margin:0;accent-color:var(--c)}
 .meter i{display:block;height:100%;width:0;background:var(--c)}
 .meter b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:.85em;color:var(--text);mix-blend-mode:normal;text-shadow:0 0 3px var(--ink),0 0 3px var(--ink)}
 .meter.over i{background:var(--pink)}
+.row #bscope{width:180px;margin:0;height:36px;padding:6px 10px;border:var(--bw) solid var(--line);border-radius:0;background:var(--ink);color:var(--text);font:inherit}
+.row #btype,.row #bpre{width:auto;min-width:150px}
+.verdict{margin:8px 0 0;padding:8px 10px;border:2px solid var(--line);background:var(--ink);font-weight:900}
+.verdict.ok{border-color:var(--green);color:var(--green)}.verdict.bad{border-color:var(--pink);color:var(--pink)}
+.lint{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:3px}
+.lint li{padding:4px 8px;border:2px solid var(--line);background:var(--ink);overflow-wrap:anywhere}
+.lint li b{display:inline-block;min-width:4.4em;text-transform:uppercase;font-size:.8em}
+.lint li i{color:var(--muted);font-style:normal;font-size:.85em}
+.lint .error{border-color:var(--pink)}.lint .error b{color:var(--pink)}.lint .warn b{color:var(--yellow)}.lint .fixed b,.lint .ok b{color:var(--green)}
 .techs{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:2px 14px;margin:6px 0}
 .techs label{display:flex;align-items:center;gap:8px;font-weight:700;text-transform:none;cursor:help;min-height:30px}
 .techs label.used{color:var(--c)}
@@ -266,11 +275,22 @@ try{var meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.set
   <p class="note"></p>
  </div>
  <div class="ctl" data-t="commit" id="panel-commit" role="tabpanel" aria-labelledby="tab-commit">
-  <div class="row"><label for="cmax">Limit</label><input type="number" id="cmax" min="2" max="2000" step="1" value="72"><select id="cpre" aria-label="Limit presets"><option value="72">72: GitHub cuts the subject here</option><option value="50">50: git soft limit</option><option value="">Custom</option></select><select id="cunit" aria-label="Count by"><option value="chars">count characters</option><option value="bytes">count bytes</option></select></div>
+  <div class="row"><label id="cs-label">Style</label><div class="seg" id="cseg" role="group" aria-labelledby="cs-label"><button data-s="fun" class="on" aria-pressed="true">Fun: cram it</button><button data-s="boring" aria-pressed="false">Boring: etiquette</button></div></div>
   <div class="meter" id="cmeter" role="img" aria-label="Message length against the limit"><i></i><b id="cmetxt"></b></div>
+  <div id="cfun">
+  <div class="row"><label for="cmax">Limit</label><input type="number" id="cmax" min="2" max="2000" step="1" value="72"><select id="cpre" aria-label="Limit presets"><option value="72">72: GitHub cuts the subject here</option><option value="50">50: git soft limit</option><option value="">Custom</option></select><select id="cunit" aria-label="Count by"><option value="chars">count characters</option><option value="bytes">count bytes</option></select></div>
   <div class="row"><label>Tricks</label><button type="button" class="mini" id="cton">All</button><button type="button" class="mini" id="ctoff">None</button><label class="chk" title="Run every ticked trick over the whole message, even when it already fits"><input type="checkbox" id="cforce"> Use all ticked, even if it fits</label></div>
   <div class="techs" id="ctech"></div>
   <details id="ccd"><summary>My abbreviations</summary><textarea id="ccust" rows="3" spellcheck="false" placeholder="one per line, like&#10;implementation=impl&#10;production=prod"></textarea></details>
+  </div>
+  <div id="cbor" hidden>
+   <div class="row"><label for="btype">Type</label><select id="btype"></select><input type="text" id="bscope" maxlength="30" placeholder="scope (optional)" aria-label="Scope" spellcheck="false"><label class="chk" title="Adds a ! after the type"><input type="checkbox" id="bbrk"> Breaking (!)</label></div>
+   <div class="row"><label for="bmax">Header</label><input type="number" id="bmax" min="10" max="200" step="1" value="72" aria-label="Header limit"><select id="bpre" aria-label="Header limit presets"><option value="50">50: classic git</option><option value="72">72: GitHub cuts here</option><option value="100">100: commitlint default</option><option value="">Custom</option></select><label class="chk" for="bwrap">Body wrap</label><input type="number" id="bwrap" min="20" max="200" step="1" value="72" aria-label="Body line width"></div>
+   <div class="row"><label>Rules</label><button type="button" class="mini" id="bron">All</button><button type="button" class="mini" id="broff">None</button><label class="chk" title="Rewrite the message to follow the rules. Off = only report, like commitlint"><input type="checkbox" id="bfix" checked> Auto-fix</label><label class="chk" title="Copy and Save .txt stay disabled while there are errors"><input type="checkbox" id="bstrict" checked> Block Copy until it passes</label></div>
+   <div class="techs" id="brules"></div>
+   <div class="verdict" id="bverdict" role="status"></div>
+   <ul class="lint" id="blint" aria-label="Lint report"></ul>
+  </div>
   <p class="note"></p>
  </div>
  <div class="row opts"><label for="seed">Seed</label><input type="text" id="seed" value="1"><button id="rr" style="--b:var(--yellow)" title="New seed (and a new AI version when the AI result is showing)">Reroll</button>
@@ -1604,7 +1624,7 @@ function ladHits(x){
  const nameLike=i=>/^\p{Lu}/u.test(words[i].w)&&!atStart(i)&&!/^I$/.test(words[i].w);
  const nextTok=(i,e)=>{const j=x.slice(e,e+3);if(/^\s*[,.!?;:)\]"\u201D]/.test(j)||e>=x.length)return'';const nx=words[i+1];return nx&&/^\s+$/.test(x.slice(e,nx.s))?nx.lw:'#'};
  const hit=(i,e,ent,span)=>{
-  if(nameLike(i)&&ent.L.k!=='r')return;
+  if(nameLike(i)&&!ent.L.k==='r')return;
   const prev=i>0&&/^[ \t]+$/.test(x.slice(words[i-1].e,words[i].s))?words[i-1].lw:'';
   const nx=nextTok(i+span-1,e);
   if(ent.L.n&&!ent.L.n(nx))return;
@@ -2354,7 +2374,7 @@ Object.assign(TOOLS,{
  roman:['Numbers to Roman numerals',s=>s.replace(NUMRE,m=>{const n=Number(m);return n>=1&&n<4000&&m.length<5?toRoman(n):m}),0],
  urls:['Extract links',s=>listOr(uniqList((s.match(/https?:\/\/[^\s<>"')\]]+|www\.[^\s<>"')\]]+/gi)||[]).map(u=>u.replace(/[.,;:!?]+$/,'')))),0],
  emails:['Extract e-mail addresses',s=>listOr(uniqList(s.match(/[\w.+-]+@[\w-]+\.[\w.-]*\w/g)||[])),0],
- extract:['Extract numbers',s=>listOr(s.match(/-?\d+(?:[.,]\d+)*/g)||[]),0],
+ nums:['Extract numbers',s=>listOr(s.match(/-?\d+(?:[.,]\d+)*/g)||[]),0],
  tags:['Extract #tags and @mentions',s=>listOr(uniqList(s.match(/(?<![\w@#])[#@]\w+/g)||[])),0],
  palin:['Palindrome check',s=>s.split('\n').map(l=>{const k=Array.from(l.toLowerCase().replace(/[^\p{L}\p{N}]/gu,''));return l.trim()?(k.length>1&&k.join('')===k.reverse().join('')?'\u2713 ':'\u2717 ')+l:l}).join('\n'),0],
  sortl:['Sort letters in each word',s=>s.replace(/\p{L}+/gu,w=>Array.from(w.toLowerCase()).sort().join('')),0],
@@ -2365,7 +2385,7 @@ TG.Reverse.push('revs','revp');
 TG.Style.push('script','fraktur','double','smallcaps','sup','sparkle','shout','ubbi','camb','redact');
 TG.Encode.push('urld','htmld','hexd','bind','morsed','asc','uni','brl','caesar');
 TG.Lines.push('sortlen','dupes','single','indent','unindent','quote','wordlines','sents','csv','splitc','dbl','sortw','letters');
-TG.Analyze.push('stats','longw','lenfreq','charfreq','syls','numw','roman','urls','emails','extract','tags','palin','sortl','uniqw');
+TG.Analyze.push('stats','longw','lenfreq','charfreq','syls','numw','roman','urls','emails','nums','tags','palin','sortl','uniqw');
 TG.Clean=['straight','curly','dashes','zw','noacc','ascii','noemoji','nopunct','nodig','tab2sp'];
 
 /* ---- more tools (batch 4) ---- */
@@ -2750,7 +2770,8 @@ function cmTake(t,edits,need,U,tie){
 const cmMap=(map,keepSpace)=>{const re=cmRe(Object.keys(map)),low={};for(const k in map)low[k.toLowerCase().replace(/\s+/g,' ')]=map[k];
  return t=>{const E=[];re.lastIndex=0;let m;while((m=re.exec(t))){const r=low[m[0].toLowerCase().replace(/\s+/g,' ')];if(r!=null)E.push({s:m.index,e:m.index+m[0].length,r:cmCase(m[0],r)})}return E}};
 /* drop a word and the space after it, handing the capital to the next word */
-const cmDrop=words=>{return t=>{const E=[],r2=new RegExp("(?<![\\w'\u2019-])("+words.join('|')+")(\\s+)(?=\\S)",'gi');let m;while((m=r2.exec(t))){const cap=/^[A-Z]/.test(m[1]);const nx=t[m.index+m[0].length];
+const cmDrop=words=>{const re=new RegExp("(?<![\\w'\u2019-])("+words.join('|')+")(\\s+)(\\S)(?![\\w'\u2019-]*$)?",'gi');
+ return t=>{const E=[],r2=new RegExp("(?<![\\w'\u2019-])("+words.join('|')+")(\\s+)(?=\\S)",'gi');let m;while((m=r2.exec(t))){const cap=/^[A-Z]/.test(m[1]);const nx=t[m.index+m[0].length];
   if(!nx)continue;E.push({s:m.index,e:m.index+m[0].length+1,r:cap&&/[a-z]/.test(nx)?nx.toUpperCase():nx})}return E}};
 const CM_PHRASE={'in order to':'to','as soon as possible':'asap','for example':'e.g.','for instance':'e.g.','that is to say':'i.e.','and so on':'etc','and so forth':'etc','with respect to':'re','with regard to':'re','regarding':'re','concerning':'re','a lot of':'many','lots of':'many','a number of':'some','at the moment':'now','at this point in time':'now','at this time':'now','in the event that':'if','due to the fact that':'since','owing to the fact that':'since','by means of':'via','by way of':'via','on behalf of':'for','prior to':'before','subsequent to':'after','in spite of':'despite','a bit of':'some','a little bit':'a bit','is able to':'can','are able to':'can','be able to':'can','has to':'must','have to':'must','had to':'must','in addition to':'+','in addition':'also','as well as':'&','as well':'too','in case of':'if','in the case of':'for','on top of':'atop','kind of':'kinda','sort of':'sorta','going to':'gonna','want to':'wanna','got to':'gotta','a couple of':'2','each and every':'every','first and foremost':'first','in the process of':'while','take care of':'handle','deal with':'handle','look into':'check','figure out':'find','make sure':'ensure','make sure that':'ensure','get rid of':'remove','carry out':'do','set up':'setup','clean up':'cleanup','in terms of':'in','the fact that':'that','whether or not':'whether','as a result of':'from','as a result':'so','in the meantime':'meanwhile','with the exception of':'except','at the same time':'while','for the purpose of':'for','in relation to':'re','so that':'so'};
 const CM_SYM={'and':'&','or':'/','with':'w/','without':'w/o','plus':'+','minus':'-','equals':'=','is equal to':'=','equal to':'=','is not equal to':'\u2260','not equal to':'\u2260','greater than':'>','more than':'>','less than':'<','fewer than':'<','therefore':'\u2234','because':'\u2235','approximately':'\u2248','around':'~','at':'@','versus':'vs','per':'/','degrees':'\u00B0','not':'!'};
@@ -2824,7 +2845,7 @@ const CM_T=[
    const rm=idx=>{const S=new Set(idx);return w.split('').filter((c,i)=>!S.has(i)).join('')};
    E.push({s:m.index,e:m.index+w.length,r:rm(inner),part:rem=>rem>=inner.length?null:rm(inner.slice(-rem))})}return E}},
  {id:'camel',name:'Join words (camelCase)',tip:'Remove spaces and capitalise the next word: "fix login bug" becomes "fixLoginBug". Starts from the end so the front stays readable',on:1,tie:'end',
-  edits:t=>{const E=[],re=/(?<=[A-Za-z]) (?=[A-Za-z])/g;let m;while((m=re.exec(t))){const c=t[m.index+1];E.push({s:m.index,e:m.index+2,r:c==='\uE100'?c:c.toUpperCase()})}return E}},
+  edits:t=>{const E=[],re=/(?<=[A-Za-z\uE101]) (?=[A-Za-z\uE100])/g;let m;while((m=re.exec(t))){const c=t[m.index+1];E.push({s:m.index,e:m.index+2,r:c==='\uE100'?c:c.toUpperCase()})}return E}},
  {id:'weak',name:'Drop weakest words',tip:'Last resort before cutting: removes the most common short words (with, for, on, in ...) from the middle',on:1,
   edits:t=>{const E=[];let m;const re=/(?<=[A-Za-z\uE101,;:]) ([A-Za-z]{2,5})(?=[ ,;:]|$)/g;while((m=re.exec(t))){const lw=m[1].toLowerCase();if(/^(?:not|no|never|none|nor)$/.test(lw))continue;
     E.push({s:m.index,e:m.index+m[0].length,r:'',k:(R&&R.get(lw))||99999})}return E}}
@@ -2834,6 +2855,7 @@ const CM_JOIN=t=>{const L=t.replace(/\r/g,'').split('\n').map(x=>x.replace(/^\s*
  L.forEach((l,i)=>{o+=(i?(/[.!?;:,]$/.test(L[i-1])?' ':'; '):'')+l});return o.replace(/[ \t]{2,}/g,' ').trim()};
 function cmCustom(txt){const map={};String(txt||'').split('\n').forEach(l=>{const m=l.match(/^\s*(.+?)\s*(?:=>|->|=|:)\s*(\S.*?)\s*$/);if(m&&m[1].trim())map[m[1].trim().toLowerCase()]=m[2]});return Object.keys(map).length?cmMap(map):null}
 function gitCommit(t,o){
+ if(o&&o.style==='boring')return gitEtiquette(t,{limit:o.blimit,wrap:o.bwrap,type:o.btype,scope:o.bscope,breaking:o.bbrk,off:o.boff,fix:o.bfix});
  o=Object.assign({max:72,unit:'chars',off:[],cust:'',q:true,force:false},o||{});
  const U=CM_U[o.unit]||CM_U.chars,max=Math.max(2,Math.floor(+o.max)||72),off=new Set(o.off),used=[],before=U(t);
  if(!t||!/\S/.test(t))return{segs:[[t||'',0]],n:0,used,len:U(t||''),max,over:0,before,saved:0,text:t||''};
@@ -2848,6 +2870,217 @@ function gitCommit(t,o){
  const len=U(out);
  return{segs:[[out,0]],n:used.length,used,len,max,over:Math.max(0,len-max),before,saved:before-len,text:out};
 }
+
+/* ---- Boring mode: commit etiquette (a small commitlint that can also fix what it finds) ----
+   etqFix() rewrites the message the way a reviewer would ask, etqLint() then checks the result against the rules, so whatever
+   cannot be fixed on its own (vague subject, WIP, a header that cannot be split) stays as an error and blocks Copy.
+   gitEtiquette(text,{limit,wrap,type,scope,breaking,off,fix}) -> same shape as gitCommit plus {etq,issues,ok,errors,warns,blocked} */
+const ETQ_TYPES=['feat','fix','docs','style','refactor','perf','test','build','ci','chore','revert'];
+const ETQ_TIPS={feat:'a new feature',fix:'a bug fix',docs:'documentation only',style:'formatting, no code change',refactor:'code change that neither fixes nor adds',perf:'faster or lighter',test:'tests only',build:'build system or dependencies',ci:'CI config and scripts',chore:'maintenance that fits nowhere else',revert:'undoes an earlier commit'};
+const ETQ_ALIAS={feature:'feat',features:'feat',enhancement:'feat',bugfix:'fix',bug:'fix',hotfix:'fix',fixes:'fix',fixed:'fix',patch:'fix',doc:'docs',documentation:'docs',readme:'docs',tests:'test',testing:'test',spec:'test',refactoring:'refactor',cleanup:'refactor',clean:'refactor',rework:'refactor',performance:'perf',optimize:'perf',optimization:'perf',format:'style',formatting:'style',lint:'style',dependencies:'build',dependency:'build',deps:'build',bump:'build',pipeline:'ci',workflow:'ci',chores:'chore',maintenance:'chore',misc:'',update:'',updates:'',change:'',changes:'',wip:'',stuff:'',minor:'',small:''};
+const ETQ_RULES=[
+ ['type','Type from the allowed list','feat, fix, docs, style, refactor, perf, test, build, ci, chore or revert, lowercase. Missing or wrong types are picked from the subject (or from the Type box)',1],
+ ['format','Header is type(scope): subject','One space after the colon, kebab-case scope, no [brackets] or dashes. "Fix - login" becomes "fix: login"',1],
+ ['case','Subject starts lowercase','"Add Login Page" and "ADD LOGIN PAGE" become "add login page". Names like API or iOS stay as they are',1],
+ ['fullstop','No full stop or ! at the end','The header is a title, not a sentence',1],
+ ['mood','Imperative mood','"added", "adds" and "adding" become "add". Read it as: this commit will ... add login page',1],
+ ['casual','No slang, SMS, emoji or I / we','lol, cuz, plz, u, b4, gitmoji, "I fixed" and "this commit adds" are removed or rewritten',1],
+ ['vague','Subject says something real','"fix bug", "update stuff", "misc changes" and anything under 10 characters are rejected. Cannot be fixed for you',1],
+ ['redundant','Subject does not repeat the type','"fix: fix the login" becomes "fix: login"',1],
+ ['wip','No WIP or temp commits','wip, work in progress, do not merge, temp commit. Cannot be fixed for you',1],
+ ['length','Header fits the limit','Too long? Split at a comma, "and", "because", "when" ... and move the rest into the body',1],
+ ['blank','Blank line between header, body and footer','Also no double blank lines and no blank lines at the end',1],
+ ['wrap','Body wrapped at the width','Paragraphs and bullets are re-wrapped, code blocks, quotes and long links are left alone',1],
+ ['footer','Footer tokens look right','"closes #12" becomes "Closes #12", and a (closes #12) in the header moves down into the footer',1],
+ ['breaking','Breaking changes are explained','A ! in the header needs a BREAKING CHANGE: footer. A warning, not an error',1],
+ ['refs','Reference an issue','Warns when there is no #123 or link anywhere. Off by default',0]
+];
+const ETQ_IGN=/^(?:Merge |Revert "|fixup! |squash! |amend! |Initial commit)/;
+const ETQ_EMO=/[\u{1F000}-\u{1FAFF}\u{2190}-\u{21FF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]|(?<![\w:]):[a-z][a-z0-9_+-]+:(?![\w:])/gu;
+const ETQ_ACR=new Set('API URL URI HTTP HTTPS SQL CSS HTML JSON XML YAML CLI UI UX CI CD DB ID IP TCP UDP DNS SSL TLS SSH JWT CPU GPU RAM PDF CSV JS TS AWS GCP SDK REST CORS CSRF XSS OAuth SMTP IMAP UTF ASCII CDN VM OS NPM'.split(' '));
+const ETQ_CASUAL={gonna:'going to',wanna:'want to',gotta:'must',cuz:'because',coz:'because',cos:'because',bc:'because',u:'you',ur:'your',plz:'',pls:'',thx:'',thanks:'',ty:'',lol:'',lmao:'',rofl:'',haha:'',hehe:'',omg:'',yay:'',ugh:'',oops:'',ok:'',okay:'',hopefully:'',basically:'',actually:'',literally:'',really:'',rly:'',very:'',simply:'',kinda:'',sorta:'',asap:'',btw:'',fyi:'',imo:'',tbh:'',idk:'',b4:'before',gr8:'great',l8r:'later',tmrw:'tomorrow','2day':'today',abt:'about',btwn:'between',thru:'through',tho:'though',smth:'something',sth:'something',sum1:'someone',any1:'anyone',every1:'everyone',wtv:'whatever',goin:'going',doin:'doing',nuthin:'nothing',shld:'should',wud:'would',cud:'could',ppl:'people',msg:'message',msgs:'messages','w/':'with','w/o':'without','&':'and','@':'at'};
+const ETQ_FIRST={fix:'fix',resolve:'fix',correct:'fix',repair:'fix',patch:'fix',refactor:'refactor',restructure:'refactor',reorganize:'refactor',reorganise:'refactor',rename:'refactor',extract:'refactor',simplify:'refactor',inline:'refactor',tidy:'refactor',rewrite:'refactor',cleanup:'refactor',clean:'refactor',document:'docs',optimize:'perf',optimise:'perf',speed:'perf',format:'style',lint:'style',prettify:'style',bump:'build',upgrade:'build',downgrade:'build',revert:'revert',test:'test'};
+const ETQ_GEN=new Set('add implement introduce create support allow enable expose'.split(' '));
+const ETQ_KW=[['test',/\b(?:tests?|specs?|coverage|e2e|unit tests?|snapshots?)\b/],['ci',/\b(?:ci|pipelines?|workflows?|github actions|travis|jenkins|circleci|gitlab)\b/],['build',/\b(?:dependenc(?:y|ies)|deps?|packages?|webpack|babel|rollup|vite|npm|yarn|pip|docker\w*|makefile|builds?)\b/],['docs',/\b(?:readme|docs?|documentation|comments?|changelog|jsdoc|docstrings?|typos? in)\b/],['style',/\b(?:whitespace|formatting|indent\w*|prettier|eslint|lint\w*|semicolons?|trailing)\b/],['perf',/\b(?:faster|performance|speed|latency|memory|slow|optimi[sz]\w*|cache|caching)\b/],['fix',/\b(?:bugs?|crash\w*|broken|errors?|fail\w*|regressions?|issues?|wrong|incorrect|leaks?|null|undefined|exceptions?|typos?)\b/],['refactor',/\b(?:refactor\w*|rename|restructur\w*|cleanup|clean up|simplif\w+)\b/],['feat',/\b(?:support|feature|new|endpoints?|options?|flags?|commands?|pages?|buttons?)\b/]];
+const ETQ_BASE='add fix update remove change implement refactor rename move create delete improve merge bump upgrade downgrade resolve enable disable introduce replace revert tweak correct handle prevent optimize optimise simplify extract convert migrate configure document test tidy polish finish complete ensure drop use allow avoid support clean adjust align apply bundle cache check clarify comment consolidate deprecate expose extend format generate hide ignore include inline install integrate load log mark normalize open organize organise parse pin reduce register reorder reset restore return rewrite save show skip sort split standardize start stop strip switch sync track trim unify validate wrap build deploy expand import export lock mock patch port release relax require retry secure send separate store streamline tighten toggle unblock verify bypass cover decouple fetch filter flatten fold guard harden hook mask pad pass prefer print prune publish queue rebase rebuild redirect refine reload remap repair repeat rerun resize retire reuse reveal rollback route sanitize scale schedule select serialize setup shorten stub suppress tune unpin upload warn wire clear cut set read make take give break keep leave find bring hold throw write run hide get put'.split(' ');
+const ETQ_DBL=new Set('log stop drop skip pin unpin map remap wrap trim strip get run'.split(' '));
+const ETQ_IRR={made:'make',took:'take',gave:'give',broke:'break',kept:'keep',left:'leave',found:'find',brought:'bring',held:'hold',threw:'throw',wrote:'write',ran:'run',hid:'hide',got:'get',put:'put'};
+const ETQ_MOOD=(()=>{const M={};for(const b of ETQ_BASE){M[b]=b;const e=/e$/.test(b),y=/[^aeiou]y$/.test(b),d=ETQ_DBL.has(b);
+ M[e?b+'d':y?b.slice(0,-1)+'ied':d?b+b.slice(-1)+'ed':b+'ed']=b;M[e&&!/ee$/.test(b)?b.slice(0,-1)+'ing':d?b+b.slice(-1)+'ing':b+'ing']=b;
+ M[/(?:s|x|z|ch|sh)$/.test(b)?b+'es':y?b.slice(0,-1)+'ies':b+'s']=b}
+ for(const k in ETQ_IRR)M[k]=ETQ_IRR[k];for(const b of ETQ_BASE)M[b]=b;return M})();
+const ETQ_VAGUE=/^(?:(?:fix|update|change|add|remove|improve|tweak|clean ?up|refactor|work on|do|make|more|some|few|misc|minor|small)\s+)*(?:(?:the|some|a|more|various|few|minor|small|random|other|my|our)\s+)*(?:stuff|things?|bugs?|issues?|problems?|errors?|code|changes?|files?|misc|miscellaneous|various|everything|it|more|minor|small|tweaks?|fixes|updates?|improvements?|clean ?up|work|wip|etc)\s*$/i;
+const ETQ_TOK=/^(BREAKING[ -]CHANGE|Clos(?:e|es|ed)|Fix(?:es|ed)?|Resolv(?:e|es|ed)|Refs?|Related[ -]to|See(?: also)?|Co-authored-by|Signed-off-by|Reviewed-by|Acked-by|Reported-by|Tested-by|Cc|Depends[ -]on|Implements?)\s*(?::\s*|\s+(?=#|[\w.-]+\/[\w.-]+#|https?:))(\S.*)$/i;
+const ETQ_CANON={close:'Closes',closes:'Closes',closed:'Closes',fix:'Fixes',fixes:'Fixes',fixed:'Fixes',resolve:'Resolves',resolves:'Resolves',resolved:'Resolves',ref:'Refs',refs:'Refs','related to':'Related-to','related-to':'Related-to',see:'See','see also':'See','co-authored-by':'Co-authored-by','signed-off-by':'Signed-off-by','reviewed-by':'Reviewed-by','acked-by':'Acked-by','reported-by':'Reported-by','tested-by':'Tested-by',cc:'Cc','depends on':'Depends-on','depends-on':'Depends-on',implement:'Implements',implements:'Implements','breaking change':'BREAKING CHANGE','breaking-change':'BREAKING CHANGE'};
+const etqLen=s=>[...s].length;
+const etqProt=(w,caps)=>/[\/\\_@#`~=<>{}|^*+$:]|\d|[a-z][A-Z]|[A-Za-z]\.[A-Za-z]|^--?[a-z]/.test(w)||(caps!==false&&/^[A-Z]{2,}s?$/.test(w.replace(/[^A-Za-z]/g,''))&&/[A-Z]{2}/.test(w));
+function etqKnown(w){const l=w.toLowerCase();return ETQ_TYPES.includes(l)?l:(Object.prototype.hasOwnProperty.call(ETQ_ALIAS,l)?ETQ_ALIAS[l]:null)}
+/* header -> {form,word,type,scope,bang,sub,strict}. type is '' when the leading word is not a type */
+function etqParse(h){let m;const R={form:'none',word:'',type:'',scope:'',bang:false,sub:h,strict:false};
+ if((m=h.match(/^([A-Za-z]+)\s*(?:\(([^)\n]*)\))?\s*(!)?\s*:\s*(.*)$/))){const k=etqKnown(m[1]);
+  if(k!==null||(/^[A-Za-z]{2,12}$/.test(m[1])&&(m[2]!=null||m[3]||/^[a-z]+$/.test(m[1])))){Object.assign(R,{form:'conv',word:m[1],type:k||'',scope:m[2]||'',bang:!!m[3],sub:m[4]});R.known=k!==null;R.strict=/^[A-Za-z]+(?:\([^)]*\))?!?: \S/.test(h);return R}}
+ if((m=h.match(/^\[([A-Za-z]+)\]\s*[:\-\u2013\u2014]?\s*(.*)$/))&&etqKnown(m[1])!==null){return Object.assign(R,{form:'bracket',word:m[1],type:etqKnown(m[1])||'',sub:m[2],known:true})}
+ if((m=h.match(/^([A-Za-z]+)\s+[-\u2013\u2014]+\s+(.*)$/))&&etqKnown(m[1])!==null){return Object.assign(R,{form:'dash',word:m[1],type:etqKnown(m[1])||'',sub:m[2],known:true})}
+ return R}
+function etqInfer(s){const l=s.toLowerCase().replace(/\s+/g,' ').trim(),w=l.split(' ')[0].replace(/[^a-z]/g,''),
+ head=l.split(/,|;|\bincluding\b|\bwhich\b|\bbecause\b|\bwhen\b|\bwhere\b|\bwith\b/)[0].split(' ').slice(0,10).join(' ');
+ if(/^(?:revert)\b/.test(l))return 'revert';
+ let t=ETQ_FIRST[w];
+ if(t==='fix'&&/\b(?:readme|docs?|documentation|comments?|changelog)\b/.test(head))return 'docs';
+ if(t)return t;
+ for(const [k,re] of ETQ_KW)if(re.test(head))return k;
+ return ETQ_GEN.has(w)?'feat':'chore'}
+function etqWrap(L,w){const out=[];let i=0,fence=false,para=[];
+ const flush=()=>{if(!para.length)return;const ws=para.join(' ').split(/\s+/).filter(Boolean);let c='';for(const x of ws){if(!c)c=x;else if(etqLen(c+' '+x)<=w)c+=' '+x;else{out.push(c);c=x}}if(c)out.push(c);para=[]};
+ const pre=l=>/^(?:\t| {4,})\S|^>|^\||^```|^~~~/.test(l)||/^\S+$/.test(l.trim())&&/\/\/|www\./.test(l);
+ while(i<L.length){const l=L[i];
+  if(/^\s*(?:```|~~~)/.test(l)){flush();fence=!fence;out.push(l);i++;continue}
+  if(fence||pre(l)){flush();out.push(l);i++;continue}
+  if(!l.trim()){flush();if(out.length&&out[out.length-1]!=='')out.push('');i++;continue}
+  const b=l.match(/^(\s*)([-*+\u2022]|\d+[.)])\s+(.*)$/);
+  if(b){flush();let txt=b[3];i++;while(i<L.length&&L[i].trim()&&!/^\s*(?:[-*+\u2022]|\d+[.)])\s+/.test(L[i])&&/^\s+\S/.test(L[i])&&!pre(L[i])){txt+=' '+L[i].trim();i++}
+   const mk=/^\d/.test(b[2])?b[2]:'-',pf=b[1]+mk+' ',hang=' '.repeat(etqLen(pf));let c=pf,first=true;
+   for(const x of txt.split(/\s+/).filter(Boolean)){if(first){c+=x;first=false}else if(etqLen(c+' '+x)<=w)c+=' '+x;else{out.push(c);c=hang+x}}out.push(c);continue}
+  para.push(l.trim());i++}
+ flush();while(out.length&&out[out.length-1]==='')out.pop();return out}
+/* peel the footer (Token: value lines at the end) off the lines after the header */
+function etqSplit(R){let end=R.length,start=end;while(start>0&&R[start-1].trim())start--;
+ const blk=R.slice(start,end);let p=-1;
+ for(let a=0;a<blk.length;a++){if(!ETQ_TOK.test(blk[a]))continue;let ok=true,brk=false;
+  for(let b=a;b<blk.length;b++){const m=blk[b].match(ETQ_TOK);if(m)brk=/^breaking/i.test(m[1]);else if(!(brk&&/^\s*\S/.test(blk[b]))){ok=false;break}}
+  if(ok){p=a;break}}
+ if(p<0)return{body:R.slice(),foot:[],glued:false};
+ const body=R.slice(0,start+p),glued=p>0||false;while(body.length&&!body[body.length-1].trim())body.pop();
+ return{body,foot:blk.slice(p),glued:glued&&body.length>0}}
+function etqFootLine(l){const m=l.match(ETQ_TOK);if(!m)return l;const k=m[1].toLowerCase().replace(/\s+/g,' ').replace(/^breaking[ -]change$/,'breaking change'),c=ETQ_CANON[k]||m[1],v=m[2].trim();
+ return c==='BREAKING CHANGE'?c+': '+v:(/^(?:#|[\w.-]+\/[\w.-]+#|https?:)/.test(v)?c+' '+v:c+': '+v)}
+function etqRefs(s){const re=/\s*[(\[]?\b(close[sd]?|fix(?:e[sd])?|resolve[sd]?)\b\s*:?\s*((?:(?:[\w.-]+\/[\w.-]+)?#\d+(?:\s*(?:,|and|&)\s*)?\s*)+)\s*[)\]]?[\s.!]*$/i,m=s.match(re);
+ if(!m)return null;const rest=s.slice(0,m.index).trim();if(rest.length<8)return null;
+ const k=m[1].toLowerCase(),tok=k.startsWith('clos')?'Closes':k.startsWith('fix')?'Fixes':'Resolves';
+ return{sub:rest,lines:(m[2].match(/(?:[\w.-]+\/[\w.-]+)?#\d+/g)||[]).map(r=>tok+' '+r)}}
+function etqSub(s,on,fx,hasType){let o=s;s=s.replace(/\s+/g,' ').trim();let refs=[];
+ if(on('casual')){const n=s.replace(ETQ_EMO,'').replace(/\s+/g,' ').trim();if(n!==s){s=n;fx('casual','removed emoji')}}
+ if(on('footer')){const r=etqRefs(s);if(r){s=r.sub;refs=r.lines;fx('footer',refs.join(', ')+' moved to the footer')}}
+ if(on('casual')){const a=s;let p;do{p=s;
+   s=s.replace(/^[-*\u2022>]+\s*/,'')
+    .replace(/^(?:(?:i|we)(?:'ve|\u2019ve|'ll|\u2019ll|'m|\u2019m)?\s+(?:(?:also|just|now|finally|have|had|did|will|would|am|then)\s+)*|this\s+(?:commit|pr|patch|change|pull request)\s+(?:(?:also|now|just)\s+)*)/i,'')
+    .replace(/^(?:now|just|also|finally|quickly|please|pls|plz|ok(?:ay)?|so|hey|yay|oops|ugh|um|uh|well|and|then)\b[,:!]?\s+/i,'')
+    .replace(/^(?:quick|small|minor|tiny|little)\s+(fix|tweak|update|change|cleanup)\s+(?:for|to|of|in|on)\s+/i,'$1 ')}while(s!==p);
+  if(s!==a)fx('casual','dropped the filler and first person lead-in')}
+ if(on('casual')){const toks=s.split(' '),out=[],hit=[];for(const tk of toks){const m=tk.match(/^([("'\[]*)(.*?)([)"'\].,;:!?]*)$/),lc=m[2].toLowerCase();
+   if(m[2]&&Object.prototype.hasOwnProperty.call(ETQ_CASUAL,lc)&&!(lc==='ok'&&/^OK$/.test(m[2]))){hit.push(m[2]);const r=ETQ_CASUAL[lc];if(r)out.push(m[1]+r+m[3])}else out.push(tk)}
+  if(hit.length){s=out.join(' ').replace(/\s+/g,' ').trim();fx('casual','casual words: '+hit.join(', '))}}
+ if(on('mood')){const m=s.match(/^([A-Za-z]+)(\b[\s\S]*)$/);if(m){const lw=m[1].toLowerCase(),b=ETQ_MOOD[lw];
+   if(b&&b!==lw&&!(/s$/.test(lw)&&b+'s'===lw&&/^\s+(?:for|to|in|on|of|and|&)\b/i.test(m[2]))){s=b+m[2];fx('mood',lw+' -> '+b)}}}
+ if(on('fullstop')){const a=s;s=s.replace(/[\s!?\u2026,;:]+$/,'');if(!/(?:\betc|\be\.g|\bi\.e|\bvs)\.$/i.test(s))s=s.replace(/\.+$/,'');s=s.replace(/[\s,;:]+$/,'');if(s!==a.trim())fx('fullstop','removed the ending punctuation')}
+ if(on('case')&&s){const w=s.split(' '),al=w.filter(x=>/[A-Za-z]{3,}/.test(x));const a=s;
+  const shout=al.length>=3&&al.every(x=>x===x.toUpperCase()),title=al.length>=3&&al.filter(x=>/^[A-Z]/.test(x)).length/al.length>=.75&&al.filter(x=>/^[A-Z][a-z]+$/.test(x)).length>=al.length*.6;
+  if(shout)s=w.map(x=>ETQ_ACR.has(x.replace(/[^A-Za-z]/g,''))||etqProt(x,false)?x:x.toLowerCase()).join(' ');
+  else if(title)s=w.map(x=>/^[A-Z][a-z]+[,.;:]?$/.test(x)?x[0].toLowerCase()+x.slice(1):x).join(' ');
+  else if(/^[A-Z]/.test(s)&&!etqProt(w[0])&&!ETQ_ACR.has(w[0].replace(/[^A-Za-z]/g,'')))s=s[0].toLowerCase()+s.slice(1);
+  if(s!==a)fx('case','lowercase subject')}
+ return{s,refs}}
+function etqVague(s){const l=s.trim();if(!l)return'the subject is empty';if(etqLen(l)<10||l.split(/\s+/).length<2)return`"${l}" is too short, say what changed and where`;
+ if(ETQ_VAGUE.test(l))return`"${l}" says nothing, name the thing that changed`;return null}
+function etqFix(t,o){const off=new Set(o.off),on=id=>!off.has(id),F=[],fx=(id,msg)=>F.push({id,msg});
+ let L=t.replace(/\r\n?/g,'\n').split('\n').map(x=>x.replace(/[ \t]+$/,''));
+ while(L.length&&!L[0].trim())L.shift();while(L.length&&!L[L.length-1].trim())L.pop();
+ if(!L.length)return{text:'',F,ign:false};if(ETQ_IGN.test(L[0]))return{text:L.join('\n'),F,ign:true};
+ const h=L[0];let rest=L.slice(1);const p=etqParse(h);
+ let type=p.type,scope=p.scope,bang=p.bang,sub=p.form==='none'?h:p.sub;
+ const hadWord=p.form!=='none'&&p.known&&p.type!=='';
+ const S=etqSub(sub,on,fx,hadWord);sub=S.s;
+ /* type */
+ let nt=hadWord?type:'';const sel=o.type&&o.type!=='auto'?o.type:'';
+ if(on('type')){
+  if(sel){if(nt!==sel){fx('type',(nt?nt+' -> ':'')+sel+' (picked)')}nt=sel}
+  else if(!nt){nt=etqInfer(sub);fx('type','type '+nt+' picked from the subject'+(p.word&&!p.known?' ("'+p.word+'" is not an allowed type)':''))}
+  else if(p.form==='conv'&&p.word!==p.word.toLowerCase()&&p.word.toLowerCase()===nt)fx('type','type lowercase');
+  else if(p.word.toLowerCase()!==nt){fx('type',p.word+' -> '+nt)}}
+ else if(hadWord)nt=p.form==='conv'?p.word:nt;
+ /* scope */
+ let sc=(o.scope||'').trim()||scope;
+ if(on('format')&&sc){const n=sc.toLowerCase().replace(/[\s_]+/g,'-').replace(/[^a-z0-9._\/-]/g,'').replace(/-{2,}/g,'-').replace(/^-|-$/g,'');if(n!==sc){fx('format','scope '+sc+' -> '+n);sc=n}}
+ if(o.breaking&&!bang){bang=true;fx('format','added ! for the breaking change')}
+ /* subject text again, with the type known */
+ if(on('redundant')&&nt&&['fix','refactor','revert','test'].includes(nt)){const m=sub.match(new RegExp('^'+nt+'\\b\\s+(?:(?:the|a|an)\\s+)?([\\s\\S]+)$','i'));
+  if(m&&m[1].trim().split(/\s+/).length>=3){sub=m[1].trim();fx('redundant','dropped the repeated "'+nt+'"')}}
+ /* header */
+ const mk=s=>(nt&&(on('type')||on('format')||hadWord)?nt+(sc?'('+sc+')':'')+(bang?'!':'')+': ':'')+s;
+ let header=mk(sub),over=[];
+ const limit=Math.max(10,Math.floor(+o.limit)||72);
+ if(on('length')&&etqLen(header)>limit){const pre=etqLen(mk('')),re=/(?:[,;]\s+|\s+(?=(?:and|but|because|since|so that|which|when|where|while|then|after|before|using|via|instead of|with|including|for)\b))/gi;let m,best=null;
+  while((m=re.exec(sub))){const head=sub.slice(0,m.index).replace(/[\s,;:]+$/,'');if(pre+etqLen(head)<=limit&&etqLen(head)>=12&&head.split(/\s+/).length>=3)best={head,tail:sub.slice(m.index+m[0].length)};if(m[0].length===0)re.lastIndex++}
+  if(best&&best.tail.trim()){let tail=best.tail.replace(/^(?:and|but|so)\s+/i,'').trim();tail=tail[0].toUpperCase()+tail.slice(1);if(!/[.!?]$/.test(tail))tail+='.';
+   over=[tail];sub=best.head;header=mk(sub);fx('length','header cut at '+etqLen(header)+' characters, the rest moved to the body')}}
+ /* body and footer */
+ if(on('casual'))rest=rest.map(x=>x.replace(ETQ_EMO,'').replace(/[ \t]+$/,''));
+ const origBlank=rest.length?!rest[0].trim():true;
+ let R=[];for(const l of rest){if(!l.trim()&&(!R.length||!R[R.length-1].trim())){continue}R.push(l)}
+ const sp=etqSplit(R);let body=sp.body,foot=sp.foot;
+ if(sp.glued&&on('blank'))fx('blank','blank line added before the footer');
+ if(on('footer')){const f2=foot.map(etqFootLine);if(f2.join('\n')!==foot.join('\n'))fx('footer','footer tokens tidied');foot=f2}
+ if(S.refs.length){foot=S.refs.filter(r=>!foot.includes(r)).concat(foot)}
+ if(over.length)body=over.concat(body.length?['']:[],body);
+ const w=Math.max(20,Math.floor(+o.wrap)||72);
+ if(on('wrap')){const b2=etqWrap(body,w);if(b2.join('\n')!==body.join('\n')&&body.length)fx('wrap','body wrapped at '+w);body=b2}
+ else{while(body.length&&!body[body.length-1].trim())body.pop()}
+ const sep=on('blank')?'\n\n':(origBlank?'\n\n':'\n');
+ if(on('blank')&&(rest.length&&rest[0].trim()))fx('blank','blank line added after the header');
+ else if(on('blank')&&rest.length>1&&rest.some((x,i)=>!x.trim()&&i>0&&!rest[i-1].trim()))fx('blank','extra blank lines removed');
+ let out=header;if(body.length)out+=sep+body.join('\n');if(foot.length)out+=(body.length?'\n\n':sep)+foot.join('\n');
+ return{text:out,F,ign:false}}
+function etqLint(t,o){const off=new Set(o.off),on=id=>!off.has(id),I=[],add=(id,lvl,msg,fx)=>{if(on(id))I.push({id,lvl,msg,fx:!!fx})};
+ const L=t.replace(/\r\n?/g,'\n').split('\n'),h=L[0]||'';
+ if(ETQ_IGN.test(h))return{I,ign:true};
+ if(!h.trim()){add('format','error','the message is empty');return{I}}
+ const limit=Math.max(10,Math.floor(+o.limit)||72),w=Math.max(20,Math.floor(+o.wrap)||72),p=etqParse(h);let sub=h;
+ if(p.form!=='conv'||p.type===''&&p.known!==false&&!p.word){add('format','error','header must look like type(scope): subject',1)}
+ else{sub=p.sub;
+  if(!ETQ_TYPES.includes(p.word.toLowerCase()))add('type','error',`type "${p.word}" is not allowed, use one of ${ETQ_TYPES.join(', ')}`,1);
+  else if(p.word!==p.word.toLowerCase())add('type','error',`type must be lowercase ("${p.word}")`,1);
+  if(!p.strict)add('format','error','write it as type(scope): subject, one space after the colon and none before it',1);
+  if(p.scope&&!/^[a-z0-9]+(?:[-._\/][a-z0-9]+)*$/.test(p.scope))add('format','error',`scope "${p.scope}" must be lowercase kebab-case`,1)}
+ if(p.form==='none'||p.form==='conv'&&p.type===''&&!ETQ_TYPES.includes(p.word.toLowerCase()))if(!I.some(x=>x.id==='type'))add('type','error','no allowed type found, use one of '+ETQ_TYPES.join(', '),1);
+ sub=sub.trim();
+ if(!sub)add('vague','error','the subject is empty');
+ else{
+  const first=sub.split(/\s+/)[0],core=first.replace(/^[("'\[]+|[)"'\].,;:!?]+$/g,'');
+  const al=sub.split(/\s+/).filter(x=>/[A-Za-z]{3,}/.test(x));
+  if(/^[A-Z]/.test(sub)&&!etqProt(first)&&!ETQ_ACR.has(core)||al.length>=3&&al.every(x=>x===x.toUpperCase()))add('case','error','subject must start lowercase',1);
+  if(/[.!?\u2026,;:]$/.test(sub)&&!/(?:\betc|\be\.g|\bi\.e|\bvs)\.$/i.test(sub))add('fullstop','error','subject must not end with punctuation',1);
+  const lw=core.toLowerCase(),b=ETQ_MOOD[lw];
+  if(b&&b!==lw&&!(b+'s'===lw&&/^\s*(?:for|to|in|on|of|and|&)\b/i.test(sub.slice(first.length))))add('mood','error',`"${core}" is not imperative, write "${b}"`,1);
+  const bad=sub.split(/\s+/).map(x=>x.replace(/^[("'\[]+|[)"'\].,;:!?]+$/g,'')).filter(x=>x&&Object.prototype.hasOwnProperty.call(ETQ_CASUAL,x.toLowerCase())&&!/^OK$/.test(x));
+  if(bad.length||ETQ_EMO.test(sub)||/^(?:i|we)\s|^this\s+(?:commit|pr|patch|change)\b/i.test(sub)){ETQ_EMO.lastIndex=0;add('casual','error','keep it professional: '+(bad.length?'"'+bad.join('", "')+'"':'emoji or a first person lead-in')+' has to go',1)}
+  ETQ_EMO.lastIndex=0;
+  if(/\b(?:I|me|my|we|our|us)\b/.test(sub)&&!/^(?:i|we)\s/i.test(sub))add('casual','warn','avoid "I" and "we" in the subject, say what the code does');
+  const v=etqVague(sub);if(v)add('vague','error',v);
+  if(p.form==='conv'&&ETQ_TYPES.includes(p.word.toLowerCase())&&['fix','refactor','revert','test'].includes(p.word.toLowerCase())&&new RegExp('^'+p.word+'\\b','i').test(sub))add('redundant','warn',`the type already says "${p.word.toLowerCase()}", start the subject with what it was about`,1)}
+ if(/\b(?:wip|work in progress|do not merge|dnm|temp(?:orary)? commit|tmp commit)\b/i.test(h))add('wip','error','WIP commits do not belong in history, finish the work or squash it later');
+ if(etqLen(h)>limit)add('length','error',`header is ${etqLen(h)} characters, the limit is ${limit}`,1);
+ if(/\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s*:?\s+#\d+/i.test(h)&&etqRefs(sub))add('footer','error','the issue reference belongs in the footer (Closes #123)',1);
+ const rest=L.slice(1);
+ if(rest.length&&rest[0].trim())add('blank','error','leave a blank line between the header and the body',1);
+ else if(rest.some((x,i)=>i>0&&!x.trim()&&!rest[i-1].trim())||rest.length&&!rest[rest.length-1].trim())add('blank','error','no double or trailing blank lines',1);
+ let fence=false,longs=0;rest.forEach(l=>{if(/^\s*(?:```|~~~)/.test(l)){fence=!fence;return}if(fence||/^(?:\t| {4,})\S|^>|^\||^\S+$/.test(l))return;if(etqLen(l)>w&&!/https?:\/\/\S{30,}/.test(l))longs++});
+ if(longs)add('wrap','error',`${longs} body line${longs>1?'s are':' is'} longer than ${w} characters`,1);
+ const sp=etqSplit(rest.filter((x,i)=>x.trim()||i>0&&rest[i-1].trim()));
+ if(sp.glued)add('blank','error','leave a blank line before the footer',1);
+ if(sp.foot.some(l=>etqFootLine(l)!==l))add('footer','error','footer tokens look like Closes #123 or Co-authored-by: Name <mail>',1);
+ if(p.bang&&!sp.foot.some(l=>/^BREAKING CHANGE:/.test(l)))add('breaking','warn','a ! means a breaking change, explain it in a "BREAKING CHANGE: ..." footer');
+ if(!/#\d+|https?:\/\//.test(t))add('refs','warn','no issue or link referenced');
+ return{I}}
+function gitEtiquette(t,o){o=Object.assign({limit:72,wrap:72,type:'auto',scope:'',breaking:false,off:[],fix:true},o||{});
+ const before=etqLen(t||'');let text=t||'',F=[],ign=false;
+ if(o.fix){const r=etqFix(text,o);text=r.text;F=r.F;ign=r.ign}
+ else{text=text.replace(/\r\n?/g,'\n')}
+ const lr=etqLint(text,o);ign=ign||!!lr.ign;
+ const I=(o.fix?F.map(x=>({id:x.id,lvl:'fixed',msg:x.msg})):[]).concat(lr.I.map(x=>({id:x.id,lvl:x.lvl,msg:x.msg+(!o.fix&&x.fx?'  (auto-fixable)':'')})));
+ if(!(o.off||[]).includes('wip')&&!I.some(x=>x.id==='wip')&&/^\W*(?:\[?wip\]?|wip:)|\b(?:work in progress|do not merge|dnm|temp(?:orary)? commit|tmp commit)\b/i.test((t||'').split('\n')[0]))I.push({id:'wip',lvl:'error',msg:'WIP commits do not belong in history, finish the work or squash it later'});
+ const errors=I.filter(x=>x.lvl==='error').length,warns=I.filter(x=>x.lvl==='warn').length,hdr=text.split('\n')[0]||'';
+ return{segs:[[text,0]],n:F.length,used:[],len:etqLen(hdr),max:Math.max(10,Math.floor(+o.limit)||72),over:Math.max(0,etqLen(hdr)-(Math.max(10,Math.floor(+o.limit)||72))),before,saved:before-etqLen(text),text,
+  etq:true,issues:I,ign,errors,warns,fixes:F.length,ok:!errors,blocked:!!errors&&!ign}}
 
 </script>
 <script>
@@ -2916,12 +3149,14 @@ const S={
   "My dog is really big, and he loves to drink water from the lake. Every morning my mother says that he is a very good boy, but he never listens to anyone.",
   "Wow, this is a very good idea! You are right that we need a better plan, and I will tell the boss about it tomorrow. Please do not forget to buy the car insurance."]
 };
-S.commit=["Refactor the authentication middleware to use the new configuration system, and make sure that the database connection is properly closed when the request is finished (closes #4821).",
+S.commit=["Fixed the login bug lol!!! (fixes #123)\nthe validation was rejecting passwords with special chars cuz of a regex\nso now we escape them. also added some tests\ncloses #9",
+ "I added a new retry button for failed uploads \ud83c\udf89",
+ "Refactor the authentication middleware to use the new configuration system, and make sure that the database connection is properly closed when the request is finished (closes #4821).",
  "Fix the bug where users cannot log in to the application when their password contains special characters, because the validation function was rejecting them.\n\n- add three new unit tests\n- update the documentation for the repository\n- remove the old deprecated parameters from the API reference",
  "Implement the first version of the notification service with support for email and push notifications, including retry logic, rate limiting, and a comprehensive set of unit tests for every edge case we could think of.",
  "Update dependencies and fix the broken build pipeline for the documentation website deployment, which has been failing since last Tuesday because of a missing environment variable."];
 S.tclean=["i think  the the meeting is at noon ,but i'm not sure.we should check with the team  before we leave.  maybe i can call them tomorrow","hello everyone ,thanks for coming.please remember to bring your laptop  and your your notes. the schedule is on the board ,and i will send the slides later","we went to the park yesterday.it was sunny and and warm ,so we stayed for hours.  i had a great time"];
-const NOTE={size:'Cuts or pads the text by this %. Enlarging adds no new facts.',tadd:'% of words that get a typo. Changes are highlighted.',tfix:'Fixes spelling and common grammar slips (their/there, your/you\'re, its/it\'s, would of, a/an, repeated words, capitals). Names, ALL-CAPS words, URLs and numbers are left alone.',pers:'Rewrites the text in a voice: adds its words and drops what it would never say. Strength sets how hard.',tclean:'Fixes spacing, repeated words, a lowercase "i" and missing capitals. Spelling is untouched.',tools:'One-click exact transforms. Reroll changes the Zalgo effect.',commit:'Squeezes a commit message into the limit, mildest tricks first, and stops the moment it fits. GitHub\'s own docs cut subjects at 72 characters, and the file list can cut earlier in a narrow window, so test your limit with a real commit. Untick any trick you don\'t want. Links, #123, hashes, paths, flags and `code` are never touched.'};
+const NOTE={size:'Cuts or pads the text by this %. Enlarging adds no new facts.',tadd:'% of words that get a typo. Changes are highlighted.',tfix:'Fixes spelling and common grammar slips (their/there, your/you\'re, its/it\'s, would of, a/an, repeated words, capitals). Names, ALL-CAPS words, URLs and numbers are left alone.',pers:'Rewrites the text in a voice: adds its words and drops what it would never say. Strength sets how hard.',tclean:'Fixes spacing, repeated words, a lowercase "i" and missing capitals. Spelling is untouched.',tools:'One-click exact transforms. Reroll changes the Zalgo effect.',commit_b:'Checks the message like commitlint and rewrites it to follow conventional commits: a type (feat, fix, docs, refactor ...), a lowercase imperative subject with no full stop, a header that fits the limit, a blank line, a wrapped body and a tidy footer. What cannot be fixed (WIP, vague subjects) is rejected and locks Copy. Untick a rule to stop it checking or fixing.',commit:'Squeezes a commit message into the limit, mildest tricks first, and stops the moment it fits. GitHub\'s own docs cut subjects at 72 characters, and the file list can cut earlier in a narrow window, so test your limit with a real commit. Untick any trick you don\'t want. Links, #123, hashes, paths, flags and `code` are never touched.'};
 Object.keys(TX).forEach(k=>NOTE['tone_'+k]=TX[k].note);
 $('#nk').innerHTML=TGROUPS.map(g=>`<optgroup label="${g[0]}">`+g[1].filter(k=>TN[k]).map(k=>`<option value="${k}">${TN[k]}</option>`).join('')+'</optgroup>').join('');
 let tab='size',dir=-1,tmode='add',nmode='formal',plain='',timer,last='',dfail=false;
@@ -2950,13 +3185,14 @@ function run(keep){
  if(id){const e=$('#'+id);v=LVL[id][e.value];fill(e);$('#'+id+'v').textContent=v+'%'}
  $('#trow').style.display=tab==='tadd'&&tmode!=='add'?'none':'';
  $('#frow').style.display=tab==='tadd'&&tmode==='fix'?'':'none';
- document.querySelectorAll('.note').forEach(e=>{let k=e.parentElement.dataset.t;if(!k)return;if(k=='tadd'&&tmode!='add')k=tmode=='fix'?'tfix':'tclean';if(k=='tone')k='tone_'+nmode;if(k=='tfix'&&dfail)return;e.textContent=(NOTE[k]||'')+(['tfix','tclean','tools','commit'].includes(k)?'':' Mouse wheel over the slider adjusts it.')});
+ document.querySelectorAll('.note').forEach(e=>{let k=e.parentElement.dataset.t;if(!k)return;if(k=='tadd'&&tmode!='add')k=tmode=='fix'?'tfix':'tclean';if(k=='tone')k='tone_'+nmode;if(k=='commit'&&cmStyle=='boring')k='commit_b';if(k=='tfix'&&dfail)return;e.textContent=(NOTE[k]||'')+(['tfix','tclean','tools','commit','commit_b'].includes(k)?'':' Mouse wheel over the slider adjusts it.')});
  if(typeof aiBusy=='function'&&aiBusy()){aiSync();return}
  if(tab=='size'){const z=dir*v;res=size(t,z,r,q);if(z)info=` | asked ${z>0?'+':''}${z}%, got ${res.ach>0?'+':''}${res.ach}%${res.used&&res.used.length?` | used: ${res.used.join(', ')}`:''}`}
  else if(tab=='tadd'){if(tmode=='clean'){res=cleanup(t,q);info=` | ${res.n} fixes`}else if(tmode=='fix'){res=typoFix(t,q);info=res.wait?' | dictionary loading...':` | ${res.n} fixes`}else{res=typoAdd(t,v,r,q);info=` | ${res.n} typos added`}}
  else if(tab=='tone'){res=tone(t,v,nmode,r,q);info=PINFO?` | ${PINFO}`:` | ${nmode}`}else if(tab=='commit'){res=gitCommit(t,{...cmOpts(),q});info=cmInfo(res);cmDraw(res)}else if(tab=='tools'){res=useTool($('#tk').value,t,r,q)}else{res=pers(t,$('#pk').value,v,r,q);info=PINFO?` | ${PINFO}`:''}
  if(pipeOn&&PIPE.length){res={segs:[[runPipe(t,q),0]]};info=` | pipeline: ${PIPE.length} step${PIPE.length>1?'s':''}`}
  plain=res.segs.map(s=>s[0]).join('');
+ {const blk=tab=='commit'&&res.etq&&res.blocked&&$('#bstrict').checked&&!pipeOn;$('#cp').disabled=blk;$('#dl').disabled=blk;$('#cp').title=blk?'Blocked: the commit message still has errors (see the report above)':'';$('#dl').title=$('#cp').title}
  const ov=typeof aiOverlay=='function'?aiOverlay(t):null;
  if(ov){plain=ov.text;res={segs:[[plain,0]]};info=ov.info}
  $('#out').innerHTML=renderOut(res,t);
@@ -2982,7 +3218,7 @@ $('#cp').onclick=async()=>{let copied=false;try{if(navigator.clipboard?.writeTex
 function renderOut(res,t){if($('#df').checked){const d=diffMarks(t,plain);if(d){let wi=0;return plain.split(/(\s+)/).map(p=>!p?'':/^\s+$/.test(p)?esc(p):(d.keep.has(wi++)?esc(p):`<mark>${esc(p)}</mark>`)).join('')}}return res.segs.map(([s,m])=>m?`<mark>${esc(s)}</mark>`:esc(s)).join('')}
 let PIPE=[],pipeOn=false;
 try{PIPE=JSON.parse(lv('pipe')||'[]')}catch(e){PIPE=[]}
-const stepName=s=>({size:`${s.dir<0?'Shrink':'Enlarge'} ${s.v}%`,typo:s.m==='add'?`Typos ${s.v}%`:s.m==='fix'?'Fix typos':'Clean up',tone:`${s.m} ${s.v}%`,pers:`${PN[s.k]||s.k} ${s.v}%`,tools:TOOLS[s.k]?TOOLS[s.k][0]:s.k,commit:`Commit ${s.o&&s.o.max||72}`})[s.t];
+const stepName=s=>({size:`${s.dir<0?'Shrink':'Enlarge'} ${s.v}%`,typo:s.m==='add'?`Typos ${s.v}%`:s.m==='fix'?'Fix typos':'Clean up',tone:`${s.m} ${s.v}%`,pers:`${PN[s.k]||s.k} ${s.v}%`,tools:TOOLS[s.k]?TOOLS[s.k][0]:s.k,commit:s.o&&s.o.style==='boring'?'Commit etiquette':`Commit ${s.o&&s.o.max||72}`})[s.t];
 function drawChips(){$('#chips').innerHTML=PIPE.length?PIPE.map((s,i)=>`<span class="chip" data-i="${i}" title="Click to remove">${i+1}. ${esc(stepName(s))} &times;</span>`).join(''):'<span class="note">No steps yet. Set up a tab, then press Add step.</span>';$('#pr').textContent='Pipeline: '+(pipeOn?'ON':'OFF');sv('pipe',JSON.stringify(PIPE))}
 const curStep=()=>{const id=SLT(),v=id?LVL[id][$('#'+id).value]:0;return tab=='size'?{t:'size',dir,v}:tab=='tadd'?{t:'typo',m:tmode,v}:tab=='tone'?{t:'tone',m:nmode,v}:tab=='pers'?{t:'pers',k:$('#pk').value,v}:tab=='commit'?{t:'commit',o:cmOpts()}:{t:'tools',k:$('#tk').value}};
 function applyStep(s,t,r,q){const x=s.t=='size'?size(t,s.dir*s.v,r,q):s.t=='typo'?(s.m=='add'?typoAdd(t,s.v,r,q):s.m=='fix'?typoFix(t,q):cleanup(t,q)):s.t=='tone'?tone(t,s.v,s.m,r,q):s.t=='pers'&&PS[s.k]?pers(t,s.k,s.v,r,q):s.t=='commit'?gitCommit(t,Object.assign({},s.o,{q})):useTool(s.k,t,r,q);return x.segs.map(a=>a[0]).join('')}
@@ -3010,10 +3246,12 @@ let cmOff=[];try{cmOff=JSON.parse(lv('coff')||'[]')}catch(e){cmOff=[]}
 $('#ctech').innerHTML=CMX.map(x=>`<label title="${esc(x.tip).replace(/"/g,'&quot;')}" data-id="${x.id}"><input type="checkbox" value="${x.id}"${cmOff.includes(x.id)?'':' checked'}> ${esc(x.name)}</label>`).join('');
 {const m=+lv('cmax');if(m>=2)$('#cmax').value=m;if(lv('cunit')==='bytes')$('#cunit').value='bytes';$('#ccust').value=lv('ccust')||'';$('#cforce').checked=lv('cforce')==='1'}
 const cmPre=()=>{const v=$('#cmax').value;$('#cpre').value=['72','50'].includes(v)?v:''};cmPre();
-const cmOpts=()=>({max:Math.max(2,Math.min(2000,Math.floor(+$('#cmax').value)||72)),unit:$('#cunit').value,off:[...document.querySelectorAll('#ctech input')].filter(i=>!i.checked).map(i=>i.value),cust:$('#ccust').value,force:$('#cforce').checked});
+const cmFunOpts=()=>({max:Math.max(2,Math.min(2000,Math.floor(+$('#cmax').value)||72)),unit:$('#cunit').value,off:[...document.querySelectorAll('#ctech input')].filter(i=>!i.checked).map(i=>i.value),cust:$('#ccust').value,force:$('#cforce').checked});
 const cmNames=Object.fromEntries(CMX.map(x=>[x.id,x.name]));
-function cmInfo(r){const u=r.used.filter(x=>x[0]!=='join'||x[1]);return` | ${r.len}/${r.max}${$('#cunit').value==='bytes'?' bytes':''} ${r.over?r.over+' over':'fits'}${u.length?' | used: '+u.map(x=>`${x[0]} -${x[1]}`).join(', '):''}`}
-function cmDraw(r){const m=$('#cmeter');m.classList.toggle('over',r.over>0);m.firstElementChild.style.width=Math.min(100,r.len/r.max*100)+'%';$('#cmetxt').textContent=`${r.len} / ${r.max}${r.over?`  (${r.over} over)`:r.before>r.max?'  (squeezed from '+r.before+')':''}`;
+function cmInfo(r){if(r.etq)return` | boring | ${r.ign?'skipped (merge/revert/fixup)':r.ok?'accepted':'rejected, '+r.errors+' error'+(r.errors>1?'s':'')}${r.warns?', '+r.warns+' warning'+(r.warns>1?'s':''):''}${r.fixes?' | fixed '+r.fixes:''}`;
+ const u=r.used.filter(x=>x[0]!=='join'||x[1]);return` | ${r.len}/${r.max}${$('#cunit').value==='bytes'?' bytes':''} ${r.over?r.over+' over':'fits'}${u.length?' | used: '+u.map(x=>`${x[0]} -${x[1]}`).join(', '):''}`}
+function cmDraw(r){if(r.etq){bDraw(r);return}
+ const m=$('#cmeter');m.classList.toggle('over',r.over>0);m.firstElementChild.style.width=Math.min(100,r.len/r.max*100)+'%';$('#cmetxt').textContent=`${r.len} / ${r.max}${r.over?`  (${r.over} over)`:r.before>r.max?'  (squeezed from '+r.before+')':''}`;
  const used=new Set(r.used.map(x=>x[0]));document.querySelectorAll('#ctech label').forEach(l=>{l.classList.toggle('used',used.has(l.dataset.id));const u=r.used.find(x=>x[0]===l.dataset.id);l.title=(CMX.find(x=>x.id===l.dataset.id)||{}).tip+(u?` [saved ${u[1]}]`:'')})}
 const cmSave=()=>{sv('cmax',$('#cmax').value);sv('cunit',$('#cunit').value);sv('ccust',$('#ccust').value);sv('cforce',$('#cforce').checked?'1':'0');sv('coff',JSON.stringify([...document.querySelectorAll('#ctech input')].filter(i=>!i.checked).map(i=>i.value)))};
 ['#cmax','#cunit','#ccust','#cforce'].forEach(s=>{$(s).addEventListener('input',()=>{cmPre();cmSave();go()});$(s).addEventListener('change',()=>{cmPre();cmSave();go()})});
@@ -3021,6 +3259,30 @@ $('#ctech').addEventListener('change',()=>{cmSave();go()});
 $('#cpre').addEventListener('change',()=>{if($('#cpre').value){$('#cmax').value=$('#cpre').value;cmSave();go()}});
 $('#cton').onclick=()=>{document.querySelectorAll('#ctech input').forEach(i=>i.checked=true);cmSave();go()};
 $('#ctoff').onclick=()=>{document.querySelectorAll('#ctech input').forEach(i=>i.checked=false);cmSave();go()};
+
+/* boring mode (etiquette) */
+var cmStyle=lv('cstyle')==='boring'?'boring':'fun';
+let bOff=null;try{bOff=JSON.parse(lv('boff'))}catch(e){bOff=null}if(!Array.isArray(bOff))bOff=ETQ_RULES.filter(r=>!r[3]).map(r=>r[0]);
+$('#btype').innerHTML='<option value="auto">Auto-detect</option>'+ETQ_TYPES.map(t=>`<option value="${t}">${t}: ${esc(ETQ_TIPS[t])}</option>`).join('');
+$('#brules').innerHTML=ETQ_RULES.map(r=>`<label title="${esc(r[2]).replace(/"/g,'&quot;')}" data-id="${r[0]}"><input type="checkbox" value="${r[0]}"${bOff.includes(r[0])?'':' checked'}> ${esc(r[1])}</label>`).join('');
+{const ty=lv('btype');if(ty&&[...$('#btype').options].some(o=>o.value===ty))$('#btype').value=ty;$('#bscope').value=lv('bscope')||'';$('#bbrk').checked=lv('bbrk')==='1';
+ const m=+lv('bmax');if(m>=10)$('#bmax').value=m;const w=+lv('bwrap');if(w>=20)$('#bwrap').value=w;if(lv('bfix')==='0')$('#bfix').checked=false;if(lv('bstrict')==='0')$('#bstrict').checked=false}
+const bPre=()=>{const v=$('#bmax').value;$('#bpre').value=['50','72','100'].includes(v)?v:''};bPre();
+const bOpts=()=>({style:'boring',blimit:Math.max(10,Math.min(200,Math.floor(+$('#bmax').value)||72)),bwrap:Math.max(20,Math.min(200,Math.floor(+$('#bwrap').value)||72)),btype:$('#btype').value,bscope:$('#bscope').value,bbrk:$('#bbrk').checked,boff:[...document.querySelectorAll('#brules input')].filter(i=>!i.checked).map(i=>i.value),bfix:$('#bfix').checked});
+const cmOpts=()=>cmStyle==='boring'?bOpts():cmFunOpts();
+const bSave=()=>{sv('btype',$('#btype').value);sv('bscope',$('#bscope').value);sv('bbrk',$('#bbrk').checked?'1':'0');sv('bmax',$('#bmax').value);sv('bwrap',$('#bwrap').value);sv('bfix',$('#bfix').checked?'1':'0');sv('bstrict',$('#bstrict').checked?'1':'0');sv('boff',JSON.stringify([...document.querySelectorAll('#brules input')].filter(i=>!i.checked).map(i=>i.value)))};
+['#btype','#bscope','#bbrk','#bmax','#bwrap','#bfix','#bstrict'].forEach(s=>{$(s).addEventListener('input',()=>{bPre();bSave();go()});$(s).addEventListener('change',()=>{bPre();bSave();go()})});
+$('#bpre').addEventListener('change',()=>{if($('#bpre').value){$('#bmax').value=$('#bpre').value;bSave();go()}});
+$('#brules').addEventListener('change',()=>{bSave();go()});
+$('#bron').onclick=()=>{document.querySelectorAll('#brules input').forEach(i=>i.checked=true);bSave();go()};
+$('#broff').onclick=()=>{document.querySelectorAll('#brules input').forEach(i=>i.checked=false);bSave();go()};
+function bDraw(r){const m=$('#cmeter');m.classList.toggle('over',r.over>0);m.firstElementChild.style.width=Math.min(100,r.len/r.max*100)+'%';$('#cmetxt').textContent=`header ${r.len} / ${r.max}${r.over?`  (${r.over} over)`:''}`;
+ const v=$('#bverdict'),s=(n,w)=>n+' '+w+(n===1?'':w==='fix'?'es':'s');v.className='verdict '+(r.ok?'ok':'bad');
+ v.textContent=r.ign?'Skipped: merge, revert and fixup commits are not linted, same as commitlint':r.ok?'Accepted'+(r.warns?' with '+s(r.warns,'warning'):'')+(r.fixes?', '+s(r.fixes,'fix')+' applied':''):'Rejected: '+s(r.errors,'error')+(r.warns?', '+s(r.warns,'warning'):'')+($('#bstrict').checked?'. Copy stays locked until they are gone.':'.');
+ $('#blint').innerHTML=r.issues.length?r.issues.map(i=>`<li class="${i.lvl}"><b>${i.lvl}</b> ${esc(i.msg)} <i>[${i.id}]</i></li>`).join(''):'<li class="ok"><b>ok</b> nothing to report</li>'}
+const cmSyncStyle=()=>{document.querySelectorAll('#cseg button').forEach(b=>{const on=b.dataset.s===cmStyle;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on))});$('#cfun').hidden=cmStyle==='boring';$('#cbor').hidden=cmStyle!=='boring'};
+document.querySelectorAll('#cseg button').forEach(b=>b.onclick=()=>{cmStyle=b.dataset.s;sv('cstyle',cmStyle);cmSyncStyle();run()});
+cmSyncStyle();
 drawChips();
 tmode=['fix','clean'].includes(lv('tmode'))?lv('tmode'):'add';let initialTab=lv('tab')||'size';if(initialTab==='tfix'){initialTab='tadd';tmode='fix'}tab=TABS.some(x=>x[0]===initialTab)?initialTab:'size';
 const draft=lv('text');if(draft&&draft.trim())$('#in').value=draft;
