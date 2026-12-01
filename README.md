@@ -1,11 +1,12 @@
 # text-mangler
-a single page that takes some text and messes with it in every way i could think of, shrink it, change its tone, sprinkle typos on it, make it sound like a pirate or just run a boring exact tool on it, built by going back and forth with a few different llms until it stopped breaking, the page has 5 tabs
+a single page that takes some text and messes with it in every way i could think of, shrink it, change its tone, sprinkle typos on it, make it sound like a pirate or just run a boring exact tool on it, built by going back and forth with a few different llms until it stopped breaking, the page has 6 tabs
 
 * shrink / enlarge: cut or pad the text by a percentage, cheapest edits first and spread over the text, the slider only adds or removes edits so the text doesn't reshuffle
 * tone: 52 tones in 4 groups (register, manner, emotion, attitude), each one runs the same layers as a personality, the slider is how hard it pushes
 * typos: add typos by percentage, fix typos (dictionary + american english grammar, works offline) or clean up spacing and capitals
 * personality: 104 voices like pirate, wizard, drunk, negative nancy, positive poly, syllable eater and syllable adder, strength slider goes from a light touch to all out
 * tools: 138 exact one click tools, case, reverse, encode, sort lines, word counts and so on
+* git commit: crams a commit message into a character limit (72 by default, github cuts commit subjects there), it only starts shrinking once the message is over the limit and tries the mildest tricks first, joining lines, tight punctuation, short phrases, symbols, numbers, dropping a/an/the and helper words, dev shorthand (config, repo, deps), sms shortening, syllable eating, dropping inner vowels, camelCase joining and as a last resort a hard cut with an ellipsis, every trick can be ticked off and you can add your own abbreviations, links, #123, hashes, paths, flags and `code` are never touched
 
 a few more things
 
