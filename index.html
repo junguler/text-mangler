@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#121212">
 <meta name="description" content="Text Mangler: shrink, enlarge, re-tone, typo and personality transforms for text, plus an optional AI that runs in your browser.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src data:; connect-src 'self' blob: https://cdn.jsdelivr.net; worker-src 'self' blob:; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src data:; connect-src 'self' blob: https://cdn.jsdelivr.net; worker-src 'self' blob:; form-action 'none'; frame-ancestors 'none'; base-uri 'none'">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23ffd100'/%3E%3Ctext x='8' y='12' font-size='11' font-family='monospace' font-weight='bold' text-anchor='middle' fill='%23000'%3ET%3C/text%3E%3C/svg%3E">
 <title>Text Mangler</title>
 <style>
@@ -1604,7 +1604,7 @@ function ladHits(x){
  const nameLike=i=>/^\p{Lu}/u.test(words[i].w)&&!atStart(i)&&!/^I$/.test(words[i].w);
  const nextTok=(i,e)=>{const j=x.slice(e,e+3);if(/^\s*[,.!?;:)\]"\u201D]/.test(j)||e>=x.length)return'';const nx=words[i+1];return nx&&/^\s+$/.test(x.slice(e,nx.s))?nx.lw:'#'};
  const hit=(i,e,ent,span)=>{
-  if(nameLike(i)&&!ent.L.k==='r')return;
+  if(nameLike(i)&&ent.L.k!=='r')return;
   const prev=i>0&&/^[ \t]+$/.test(x.slice(words[i-1].e,words[i].s))?words[i-1].lw:'';
   const nx=nextTok(i+span-1,e);
   if(ent.L.n&&!ent.L.n(nx))return;
@@ -2354,7 +2354,7 @@ Object.assign(TOOLS,{
  roman:['Numbers to Roman numerals',s=>s.replace(NUMRE,m=>{const n=Number(m);return n>=1&&n<4000&&m.length<5?toRoman(n):m}),0],
  urls:['Extract links',s=>listOr(uniqList((s.match(/https?:\/\/[^\s<>"')\]]+|www\.[^\s<>"')\]]+/gi)||[]).map(u=>u.replace(/[.,;:!?]+$/,'')))),0],
  emails:['Extract e-mail addresses',s=>listOr(uniqList(s.match(/[\w.+-]+@[\w-]+\.[\w.-]*\w/g)||[])),0],
- nums:['Extract numbers',s=>listOr(s.match(/-?\d+(?:[.,]\d+)*/g)||[]),0],
+ extract:['Extract numbers',s=>listOr(s.match(/-?\d+(?:[.,]\d+)*/g)||[]),0],
  tags:['Extract #tags and @mentions',s=>listOr(uniqList(s.match(/(?<![\w@#])[#@]\w+/g)||[])),0],
  palin:['Palindrome check',s=>s.split('\n').map(l=>{const k=Array.from(l.toLowerCase().replace(/[^\p{L}\p{N}]/gu,''));return l.trim()?(k.length>1&&k.join('')===k.reverse().join('')?'\u2713 ':'\u2717 ')+l:l}).join('\n'),0],
  sortl:['Sort letters in each word',s=>s.replace(/\p{L}+/gu,w=>Array.from(w.toLowerCase()).sort().join('')),0],
@@ -2365,7 +2365,7 @@ TG.Reverse.push('revs','revp');
 TG.Style.push('script','fraktur','double','smallcaps','sup','sparkle','shout','ubbi','camb','redact');
 TG.Encode.push('urld','htmld','hexd','bind','morsed','asc','uni','brl','caesar');
 TG.Lines.push('sortlen','dupes','single','indent','unindent','quote','wordlines','sents','csv','splitc','dbl','sortw','letters');
-TG.Analyze.push('stats','longw','lenfreq','charfreq','syls','numw','roman','urls','emails','nums','tags','palin','sortl','uniqw');
+TG.Analyze.push('stats','longw','lenfreq','charfreq','syls','numw','roman','urls','emails','extract','tags','palin','sortl','uniqw');
 TG.Clean=['straight','curly','dashes','zw','noacc','ascii','noemoji','nopunct','nodig','tab2sp'];
 
 /* ---- more tools (batch 4) ---- */
@@ -2750,8 +2750,7 @@ function cmTake(t,edits,need,U,tie){
 const cmMap=(map,keepSpace)=>{const re=cmRe(Object.keys(map)),low={};for(const k in map)low[k.toLowerCase().replace(/\s+/g,' ')]=map[k];
  return t=>{const E=[];re.lastIndex=0;let m;while((m=re.exec(t))){const r=low[m[0].toLowerCase().replace(/\s+/g,' ')];if(r!=null)E.push({s:m.index,e:m.index+m[0].length,r:cmCase(m[0],r)})}return E}};
 /* drop a word and the space after it, handing the capital to the next word */
-const cmDrop=words=>{const re=new RegExp("(?<![\\w'\u2019-])("+words.join('|')+")(\\s+)(\\S)(?![\\w'\u2019-]*$)?",'gi');
- return t=>{const E=[],r2=new RegExp("(?<![\\w'\u2019-])("+words.join('|')+")(\\s+)(?=\\S)",'gi');let m;while((m=r2.exec(t))){const cap=/^[A-Z]/.test(m[1]);const nx=t[m.index+m[0].length];
+const cmDrop=words=>{return t=>{const E=[],r2=new RegExp("(?<![\\w'\u2019-])("+words.join('|')+")(\\s+)(?=\\S)",'gi');let m;while((m=r2.exec(t))){const cap=/^[A-Z]/.test(m[1]);const nx=t[m.index+m[0].length];
   if(!nx)continue;E.push({s:m.index,e:m.index+m[0].length+1,r:cap&&/[a-z]/.test(nx)?nx.toUpperCase():nx})}return E}};
 const CM_PHRASE={'in order to':'to','as soon as possible':'asap','for example':'e.g.','for instance':'e.g.','that is to say':'i.e.','and so on':'etc','and so forth':'etc','with respect to':'re','with regard to':'re','regarding':'re','concerning':'re','a lot of':'many','lots of':'many','a number of':'some','at the moment':'now','at this point in time':'now','at this time':'now','in the event that':'if','due to the fact that':'since','owing to the fact that':'since','by means of':'via','by way of':'via','on behalf of':'for','prior to':'before','subsequent to':'after','in spite of':'despite','a bit of':'some','a little bit':'a bit','is able to':'can','are able to':'can','be able to':'can','has to':'must','have to':'must','had to':'must','in addition to':'+','in addition':'also','as well as':'&','as well':'too','in case of':'if','in the case of':'for','on top of':'atop','kind of':'kinda','sort of':'sorta','going to':'gonna','want to':'wanna','got to':'gotta','a couple of':'2','each and every':'every','first and foremost':'first','in the process of':'while','take care of':'handle','deal with':'handle','look into':'check','figure out':'find','make sure':'ensure','make sure that':'ensure','get rid of':'remove','carry out':'do','set up':'setup','clean up':'cleanup','in terms of':'in','the fact that':'that','whether or not':'whether','as a result of':'from','as a result':'so','in the meantime':'meanwhile','with the exception of':'except','at the same time':'while','for the purpose of':'for','in relation to':'re','so that':'so'};
 const CM_SYM={'and':'&','or':'/','with':'w/','without':'w/o','plus':'+','minus':'-','equals':'=','is equal to':'=','equal to':'=','is not equal to':'\u2260','not equal to':'\u2260','greater than':'>','more than':'>','less than':'<','fewer than':'<','therefore':'\u2234','because':'\u2235','approximately':'\u2248','around':'~','at':'@','versus':'vs','per':'/','degrees':'\u00B0','not':'!'};
@@ -2825,7 +2824,7 @@ const CM_T=[
    const rm=idx=>{const S=new Set(idx);return w.split('').filter((c,i)=>!S.has(i)).join('')};
    E.push({s:m.index,e:m.index+w.length,r:rm(inner),part:rem=>rem>=inner.length?null:rm(inner.slice(-rem))})}return E}},
  {id:'camel',name:'Join words (camelCase)',tip:'Remove spaces and capitalise the next word: "fix login bug" becomes "fixLoginBug". Starts from the end so the front stays readable',on:1,tie:'end',
-  edits:t=>{const E=[],re=/(?<=[A-Za-z\uE101]) (?=[A-Za-z\uE100])/g;let m;while((m=re.exec(t))){const c=t[m.index+1];E.push({s:m.index,e:m.index+2,r:c==='\uE100'?c:c.toUpperCase()})}return E}},
+  edits:t=>{const E=[],re=/(?<=[A-Za-z]) (?=[A-Za-z])/g;let m;while((m=re.exec(t))){const c=t[m.index+1];E.push({s:m.index,e:m.index+2,r:c==='\uE100'?c:c.toUpperCase()})}return E}},
  {id:'weak',name:'Drop weakest words',tip:'Last resort before cutting: removes the most common short words (with, for, on, in ...) from the middle',on:1,
   edits:t=>{const E=[];let m;const re=/(?<=[A-Za-z\uE101,;:]) ([A-Za-z]{2,5})(?=[ ,;:]|$)/g;while((m=re.exec(t))){const lw=m[1].toLowerCase();if(/^(?:not|no|never|none|nor)$/.test(lw))continue;
     E.push({s:m.index,e:m.index+m[0].length,r:'',k:(R&&R.get(lw))||99999})}return E}}
