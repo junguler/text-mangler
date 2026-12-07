@@ -142,7 +142,7 @@ body:has(dialog[open]){overflow:hidden}
 :root{--concrete:#121212;--panel:#1a1a1a;--line:#3a3a3a;--text:#f0f0f0;--muted:#9e9e9e;--btn:#242424;--yellow:#9b5de5;
 --ok:#6bbf6b;--warn:#d4a24c;--err:#e5675b;--bw:1px;
 --green:var(--ok);--pink:var(--err);--orange:var(--warn);--teal:var(--yellow);--blue:var(--yellow);--violet:var(--yellow);
---t-size:var(--yellow);--t-tone:var(--yellow);--t-tadd:var(--yellow);--t-pers:var(--yellow);--t-tools:var(--yellow);--t-commit:var(--yellow);--t-fix:var(--yellow);--t-clean:var(--yellow);--c:var(--yellow)}
+--t-size:var(--yellow);--t-tone:var(--yellow);--t-tadd:var(--yellow);--t-pers:var(--yellow);--t-tools:var(--yellow);--t-commit:var(--yellow);--t-fix:var(--yellow);--t-clean:var(--yellow);--c:var(--yellow);--c-t:var(--yellow)}
 *,*::before,*::after{box-shadow:none!important;-webkit-text-stroke:0!important;text-shadow:none!important}
 body{padding:20px 10px 48px}
 h1{margin:-20px -20px 16px;padding:8px 14px;font-size:1.5em;font-weight:800;letter-spacing:.02em}
@@ -193,6 +193,20 @@ textarea,#out{height:clamp(98px,calc(75vh - 465px),300px);margin:6px 0;padding:1
 #pipe{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}#pipe>.row{margin:0}#pipe button{height:32px;min-width:0}
 #aicard{padding:8px 14px}.aitop{gap:12px}
 #stat{margin-top:12px;min-height:0;padding:6px 10px}
+
+/* ---- readability pass: every text >= 4.5:1 in every scenario (colors keep their hue, only text lightness moves) ---- */
+.val,#aitime,#stat,a,.ibtn,.techs label.used{color:var(--c-t)}
+#aicard .ibtn{color:var(--c-t)}
+.dhd .ibtn{--b:transparent!important;background:transparent;color:var(--ink);border:1px solid var(--ink)}
+.dhd .ibtn:hover{background:color-mix(in srgb,var(--ink),transparent 85%)}
+button:disabled{opacity:1;color:var(--muted);border-style:dashed;cursor:not-allowed}
+::placeholder{color:var(--muted);opacity:1}
+option,optgroup{background:var(--ink);color:var(--text)}
+/* highlighted (selected) text: black on the tab accent, white pill inside "show changes" marks so both stay readable */
+::selection{background:var(--c);color:#000;text-shadow:none}
+#out mark::selection{background:#fff;color:#000}
+#out mark{color:#000}
+@media(forced-colors:active){#out mark{background:Mark;color:MarkText}::selection{background:Highlight;color:HighlightText}}
 </style>
 <script>
 /* Per-visit color: every page load picks one of six accents at random (never the same twice in a row) and re-tints
@@ -228,13 +242,18 @@ var v=hexToHsl(visit),h=v.h,s=v.s,out={};
 function tint(hex,amt){var c=hexToHsl(hex);if(c.l<=1)return hex;return hslToHex(h,clamp(Math.max(c.s,amt),0,100),Math.min(c.l,98))}
 ["--concrete","--panel","--btn"].forEach(function(k){out[k]=tint(STOCK[k],Math.min(s*0.55,55))});
 var bg=out["--concrete"];
-["--text","--muted"].forEach(function(k){var need=Math.min(ratio(STOCK[k],STOCK["--concrete"]),4.5)*0.98;out[k]=readable(tint(STOCK[k],Math.min(s*0.25,25)),bg,need)});
+function mix(a,b,t){var x=hexToRgb(a),y=hexToRgb(b);return"#"+["r","g","b"].map(function(k){return Math.round(x[k]*(1-t)+y[k]*t).toString(16).padStart(2,"0")}).join("")}
+var lite=[out["--concrete"],out["--panel"],out["--btn"],mix(out["--btn"],STOCK["--text"],0.16)].sort(function(a,b){return lum(b)-lum(a)})[0]; /* lightest surface text ever sits on, incl. a pressed button */
+["--text","--muted"].forEach(function(k){out[k]=visible(tint(STOCK[k],Math.min(s*0.25,25)),lite,k==="--text"?7:4.5,60)});
 out["--line"]=tint(STOCK["--line"],Math.min(s*0.5,50));
 /* one accent per hue: contrast >=3 on the page and black text readable on it (accent fills carry black ink) */
 function accent(hue){var a=visible(hslToHex(hue,s,STOCK_ACCENT_L),bg,3,60),L=hexToHsl(a).l;
  while(L<=97&&ratio(a,"#000000")<4.5){L++;a=hslToHex(hue,s,L)}return a}
 out["--yellow"]=accent(h);
 for(var k in TABHUE)out[k]=accent(h+TABHUE[k]);
+/* accent used AS TEXT (numbers, links, stat line, i button): same hue, lightness nudged until >=4.5:1 on the lightest surface */
+out["--yellow-t"]=visible(out["--yellow"],lite,4.5,60);
+for(var k in TABHUE)out[k+"-t"]=visible(out[k],lite,4.5,60);
 var root=document.documentElement.style;for(var n in out)root.setProperty(n,out[n]);
 try{var meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.setAttribute("content",out["--concrete"])}catch(e){}
 })();
@@ -3166,7 +3185,7 @@ const sv=(k,v)=>{try{localStorage.setItem('tm_'+k,v)}catch(e){}},lv=k=>{try{retu
 TABS.forEach(([id,n,c])=>{const b=document.createElement('button');b.type='button';b.id='tab-'+id;b.setAttribute('aria-controls','panel-'+id);b.setAttribute('role','tab');b.setAttribute('aria-selected','false');b.textContent=n;b.dataset.id=id;b.style.setProperty('--tc',`var(${c})`);b.onclick=()=>setTab(id);$('#tabs').append(b)});
 $('#pk').innerHTML=Object.keys(PS).sort((a,b)=>PN[a].localeCompare(PN[b])).map(k=>`<option value="${k}">${PN[k]}</option>`).join('');
 $('#pk').value=pick(Object.keys(PS),Math.random);
-const applyColor=()=>{const c=tab==='tadd'&&tmode!=='add'?(tmode==='fix'?'--t-fix':'--t-clean'):TABS.find(x=>x[0]===tab)[2];document.documentElement.style.setProperty('--c',`var(${c})`)};
+const applyColor=()=>{const c=tab==='tadd'&&tmode!=='add'?(tmode==='fix'?'--t-fix':'--t-clean'):TABS.find(x=>x[0]===tab)[2];document.documentElement.style.setProperty('--c',`var(${c})`);document.documentElement.style.setProperty('--c-t',`var(${c}-t)`)};
 const SLT=()=>tab==='tadd'&&tmode!=='add'?null:SL[tab];
 function fill(el){const lo=+el.min||0,v=(el.value-lo)/((+el.max-lo)||1)*100;el.style.background=`linear-gradient(90deg,var(--c) ${v}%,var(--ink) ${v}%)`;el.style.border='var(--bw) solid var(--line)'}
 function setTab(id){if(!TABS.some(x=>x[0]===id))id='size';tab=id;document.body.dataset.tab=id;applyColor();
