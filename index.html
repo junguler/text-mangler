@@ -73,6 +73,16 @@ input[type=checkbox]{width:20px;height:20px;margin:0;accent-color:var(--c)}
 .techs label.used{color:var(--c)}
 #ccd{margin:6px 0}#ccd summary{cursor:pointer;font-weight:700}#ccust{height:70px;resize:vertical;font-family:inherit}
 .row .mini{height:30px;min-width:60px;font-size:.8em;padding:0 8px}
+.row #cpfx,.row #csfx{width:190px;margin:0;height:36px;padding:6px 10px;border:var(--bw) solid var(--line);border-radius:0;background:var(--ink);color:var(--text);font:inherit}
+.row #ckeep{flex:1 1 280px;min-width:200px;margin:0;height:36px;padding:6px 10px;border:var(--bw) solid var(--line);border-radius:0;background:var(--ink);color:var(--text);font:inherit}
+.row #cmode,.row #ccopy{width:auto;min-width:150px}
+.row #cspare{width:80px}
+.cview{margin:6px 0;padding:6px 10px;border:2px solid var(--line);background:var(--ink);color:var(--text);font:.85em/1.4 ui-monospace,SFMono-Regular,Consolas,Menlo,monospace;white-space:pre;overflow-x:auto}
+.cview[hidden]{display:none}
+.cview .rl{color:var(--muted)}
+.cview .ov{color:var(--pink);text-decoration:underline wavy var(--pink)}
+.techs label .sv{margin-left:auto;font-weight:900;font-size:.85em}
+.moods{display:flex;flex-wrap:wrap;gap:6px}
 
 /* ---- AI assist ---- */
 .row>label.chk,.aitop>label.chk{width:auto;display:flex;align-items:center;gap:8px;text-transform:none;font-weight:700}
@@ -297,7 +307,12 @@ try{var meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.set
   <div class="row"><label id="cs-label">Style</label><div class="seg" id="cseg" role="group" aria-labelledby="cs-label"><button data-s="fun" class="on" aria-pressed="true">Fun: cram it</button><button data-s="boring" aria-pressed="false">Boring: etiquette</button></div></div>
   <div class="meter" id="cmeter" role="img" aria-label="Message length against the limit"><i></i><b id="cmetxt"></b></div>
   <div id="cfun">
-  <div class="row"><label for="cmax">Limit</label><input type="number" id="cmax" min="2" max="2000" step="1" value="72"><select id="cpre" aria-label="Limit presets"><option value="72">72: GitHub cuts the subject here</option><option value="50">50: git soft limit</option><option value="">Custom</option></select><select id="cunit" aria-label="Count by"><option value="chars">count characters</option><option value="bytes">count bytes</option></select></div>
+  <pre class="cview" id="cview" tabindex="0" aria-label="Ruler preview: the result against the limit, anything past the limit is underlined" hidden></pre>
+  <div class="row"><label for="cmax">Limit</label><input type="number" id="cmax" min="2" max="2000" step="1" value="72"><select id="cpre" aria-label="Limit presets"><option value="72">72: GitHub cuts the subject here</option><option value="50">50: git soft limit</option><option value="">Custom</option></select><select id="cunit" aria-label="Count by"><option value="chars">count characters</option><option value="width">count width (emoji = 2)</option><option value="bytes">count bytes</option></select></div>
+  <div class="row"><label for="cmode">Input</label><select id="cmode" aria-label="What the input is"><option value="one">one message: join it into one line</option><option value="subject">subject only: keep the body as is</option><option value="lines">one commit per line</option></select><label class="chk" for="cspare" title="Safety margin: aim this many characters under the limit, because GitHub's cut moves with window width and wide characters">Spare</label><input type="number" id="cspare" min="0" max="50" step="1" value="0" aria-label="Spare characters"></div>
+  <div class="row"><label for="cpfx">Wrap</label><input type="text" id="cpfx" maxlength="60" placeholder="start with, e.g. fix:" aria-label="Always start with" spellcheck="false"><input type="text" id="csfx" maxlength="60" placeholder="end with, e.g. (#123)" aria-label="Always end with" spellcheck="false"></div>
+  <div class="row"><label for="ckeep">Keep</label><input type="text" id="ckeep" maxlength="300" placeholder="words and phrases never touched, comma separated" aria-label="Words never touched" spellcheck="false"></div>
+  <div class="row"><label>Mood</label><div class="moods" role="group" aria-label="Trick presets"><button type="button" class="mini" data-mood="Gentle" title="Spacing, phrases, symbols, numbers, contractions, filler. Still reads like English">Gentle</button><button type="button" class="mini" data-mood="Balanced" title="Gentle plus helper words, dev shorthand, SMS and apostrophes">Balanced</button><button type="button" class="mini" data-mood="Savage" title="Balanced plus syllable eating, vowels, camelCase, weakest words and the final cut">Savage</button><button type="button" class="mini" data-mood="Everything" title="Every trick, including gitmoji, number puns and ligatures">Everything</button></div></div>
   <div class="row"><label>Tricks</label><button type="button" class="mini" id="cton">All</button><button type="button" class="mini" id="ctoff">None</button><label class="chk" title="Run every ticked trick over the whole message, even when it already fits"><input type="checkbox" id="cforce"> Use all ticked, even if it fits</label></div>
   <div class="techs" id="ctech"></div>
   <details id="ccd"><summary>My abbreviations</summary><textarea id="ccust" rows="3" spellcheck="false" placeholder="one per line, like&#10;implementation=impl&#10;production=prod"></textarea></details>
@@ -310,6 +325,7 @@ try{var meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.set
    <div class="verdict" id="bverdict" role="status"></div>
    <ul class="lint" id="blint" aria-label="Lint report"></ul>
   </div>
+  <div class="row"><label for="ccopy">Copy as</label><select id="ccopy" aria-label="Copy format"><option value="plain">plain message</option><option value="bash">git commit -m (bash, zsh)</option><option value="ps">git commit -m (PowerShell)</option></select></div>
   <p class="note"></p>
  </div>
  <div class="row opts"><label for="seed">Seed</label><input type="text" id="seed" value="1"><button id="rr" style="--b:var(--yellow)" title="New seed (and a new AI version when the AI result is showing)">Reroll</button>
@@ -2749,7 +2765,8 @@ function size(t,z,r,q){
    Techniques run in a fixed order, mildest first, and each one stops the moment the message fits (even in the middle of a technique:
    it takes its biggest savings first, and the last word gets trimmed only as far as needed). Links, #123, hashes, paths, flags,
    `code`, ids and numbers with letters are never touched. gitCommit(text,{max,unit,off,cust,q,force}) -> {segs,n,used,len,max,over,before} */
-const CM_U={chars:s=>[...s].length,bytes:s=>new TextEncoder().encode(s).length};
+const CM_WIDE=/\p{Extended_Pictographic}|[\u1100-\u115F\u2E80-\uA4CF\uAC00-\uD7A3\uF900-\uFAFF\uFE30-\uFE6F\uFF00-\uFF60]/u;
+const CM_U={chars:s=>[...s].length,bytes:s=>new TextEncoder().encode(s).length,width:s=>{let n=0;for(const c of s)n+=CM_WIDE.test(c)?2:1;return n}};
 const CM_PHR=/\uE100[\uE200-\uEEFF]\uE101/g;
 const cmEsc=s=>s.replace(/[.*+?^${}()|[\]\\\/]/g,'\\$&');
 const cmRe=keys=>new RegExp("(?<![\\w'\u2019-])(?:"+[...keys].sort((a,b)=>b.length-a.length).map(k=>k.split(/\s+/).map(cmEsc).join('\\s+')).join('|')+")(?![\\w'\u2019-])",'gi');
@@ -2758,9 +2775,10 @@ const CM_SYL=/[^aeiouy]*[aeiouy]+(?:[^aeiouy]*$|[^aeiouy](?=[^aeiouy]))?/gi;
 const cmSyl=w=>w.match(CM_SYL)||[w];
 const cmWord=/(?<![\w'\u2019-])[A-Za-z]{5,}(?![\w'\u2019-])/g;
 const cmWord6=/(?<![\w'\u2019-])[A-Za-z]{6,}(?![\w'\u2019-])/g;
-function cmProt(t,q){
+function cmProt(t,q,keep){
  const A=[],ph=s=>{if(A.length>=3000)return s;A.push(s);return '\uE100'+String.fromCharCode(0xE200+A.length-1)+'\uE101'};
  if(q)t=t.replace(/"[^"\n]*"|\u201C[^\u201D\n]*\u201D/g,ph);
+ if(keep)t=t.replace(keep,ph);
  const parts=t.split(/(\s+)/),caps=parts.filter(p=>/^[A-Za-z]{4,}[.,;:!?]*$/.test(p)),titled=caps.length>=4&&caps.filter(p=>/^[A-Z]/.test(p)).length/caps.length>.6;
  let prev='.';
  const out=parts.map(p=>{
@@ -2799,6 +2817,11 @@ const CM_ORD={first:'1st',second:'2nd',third:'3rd',fourth:'4th',fifth:'5th',sixt
 const CM_CONTR={'do not':"don't",'does not':"doesn't",'did not':"didn't",'cannot':"can't",'can not':"can't",'will not':"won't",'is not':"isn't",'are not':"aren't",'was not':"wasn't",'were not':"weren't",'have not':"haven't",'has not':"hasn't",'had not':"hadn't",'would not':"wouldn't",'should not':"shouldn't",'could not':"couldn't",'it is':"it's",'that is':"that's",'there is':"there's",'what is':"what's",'i am':"I'm",'i have':"I've",'i will':"I'll",'you are':"you're",'we are':"we're",'they are':"they're",'we will':"we'll",'let us':"let's",'we have':"we've"};
 const CM_DEV={configuration:'config',configurations:'configs',configure:'config',repository:'repo',repositories:'repos',implementation:'impl',implementations:'impls',implement:'impl',function:'fn',functions:'fns',parameter:'param',parameters:'params',argument:'arg',arguments:'args',variable:'var',variables:'vars',application:'app',applications:'apps',documentation:'docs',document:'doc',documents:'docs',dependencies:'deps',dependency:'dep',directory:'dir',directories:'dirs',environment:'env',environments:'envs',development:'dev',developer:'dev',production:'prod',authentication:'auth',authorization:'authz',database:'db',databases:'dbs',message:'msg',messages:'msgs',response:'resp',request:'req',requests:'reqs',error:'err',errors:'errs',temporary:'tmp',initialize:'init',initialise:'init',initialization:'init',initial:'init',library:'lib',libraries:'libs',package:'pkg',packages:'pkgs',specification:'spec',specifications:'specs',administrator:'admin',maximum:'max',minimum:'min',source:'src',destination:'dst',utilities:'utils',utility:'util',reference:'ref',references:'refs',optimization:'opt',optimisation:'opt',performance:'perf',version:'ver',versions:'vers',number:'num',button:'btn',management:'mgmt',manager:'mgr',calculate:'calc',calculation:'calc',generate:'gen',generator:'gen',execute:'exec',execution:'exec',expression:'expr',attribute:'attr',attributes:'attrs',definition:'def',definitions:'defs',information:'info',original:'orig',previous:'prev',current:'curr',object:'obj',objects:'objs',property:'prop',properties:'props',component:'comp',components:'comps',template:'tmpl',templates:'tmpls',validation:'valid',validate:'valid',synchronize:'sync',synchronization:'sync',asynchronous:'async',synchronous:'sync',middleware:'mw',transaction:'txn',connection:'conn',connections:'conns',context:'ctx',statistics:'stats',frontend:'fe',backend:'be',interface:'iface',kubernetes:'k8s',internationalization:'i18n',localization:'l10n',accessibility:'a11y',regular:'reg',recursive:'recur',command:'cmd',commands:'cmds',repository:'repo',branch:'br',changelog:'chlog',integration:'integ',implementation:'impl',miscellaneous:'misc',infrastructure:'infra',application:'app',notification:'notif',notifications:'notifs',organization:'org',permission:'perm',permissions:'perms',preference:'pref',preferences:'prefs',screenshot:'shot',subscription:'sub',technology:'tech',website:'site',unnecessary:'extra',previously:'before'};
 const CM_SMS={you:'u',your:'ur',"you're":'ur',are:'r',because:'bc',before:'b4',great:'gr8',later:'l8r',thanks:'thx',thank:'thx',please:'plz',people:'ppl',tomorrow:'tmrw',today:'2day',tonight:'2nite',about:'abt',between:'btwn',through:'thru',though:'tho',something:'smth',someone:'sum1',anyone:'any1',everyone:'every1',okay:'ok',really:'rly',probably:'prob',definitely:'def',obviously:'obv',whatever:'wtv',together:'2gether',forever:'4ever',going:'goin',doing:'doin',nothing:'nuthin',should:'shld',would:'wud',could:'cud'};
+
+const CM_ACR={'pull request':'PR','pull requests':'PRs','merge request':'MR','continuous integration':'CI','continuous deployment':'CD','continuous delivery':'CD','end to end':'e2e','end-to-end':'e2e','user interface':'UI','user experience':'UX','graphical user interface':'GUI','command line':'CLI','command-line':'CLI','work in progress':'WIP','to be determined':'TBD','to be done':'TODO','not applicable':'n/a','as far as i know':'afaik','by the way':'btw','in my opinion':'imo','for your information':'fyi','in real life':'irl','oh my god':'omg','laughing out loud':'lol','application programming interface':'API','software development kit':'SDK','single sign on':'SSO','single sign-on':'SSO','proof of concept':'PoC','minimum viable product':'MVP','quality assurance':'QA','search engine optimization':'SEO','content delivery network':'CDN','domain name system':'DNS','cross origin resource sharing':'CORS','cross-origin resource sharing':'CORS','json web token':'JWT','operating system':'OS','virtual machine':'VM','access control list':'ACL','role based access control':'RBAC','object relational mapping':'ORM','test driven development':'TDD','out of memory':'OOM','read only':'RO','long term support':'LTS','release candidate':'RC','breaking change':'BC','breaking changes':'BCs','frequently asked questions':'FAQ','over the air':'OTA'};
+const CM_UNIT={milliseconds:'ms',millisecond:'ms',seconds:'sec',minutes:'min',minute:'min',hours:'hr',hour:'hr',weeks:'wks',week:'wk',months:'mos',month:'mo',years:'yrs',year:'yr',megabytes:'MB',megabyte:'MB',gigabytes:'GB',gigabyte:'GB',kilobytes:'KB',kilobyte:'KB',terabytes:'TB',terabyte:'TB',pixels:'px',pixel:'px',kilometers:'km',kilometres:'km',centimeters:'cm',centimetres:'cm',monday:'Mon',tuesday:'Tue',wednesday:'Wed',thursday:'Thu',friday:'Fri',saturday:'Sat',sunday:'Sun',january:'Jan',february:'Feb',april:'Apr',june:'Jun',july:'Jul',august:'Aug',september:'Sep',october:'Oct',november:'Nov',december:'Dec'};
+const CM_EMO={fix:'\u{1F41B}',fixes:'\u{1F41B}',fixed:'\u{1F41B}',fixing:'\u{1F41B}',bug:'\u{1F41B}',bugs:'\u{1F41B}',bugfix:'\u{1F41B}',remove:'\u{1F525}',removed:'\u{1F525}',removes:'\u{1F525}',removing:'\u{1F525}',delete:'\u{1F525}',deleted:'\u{1F525}',deletes:'\u{1F525}',docs:'\u{1F4DD}',documentation:'\u{1F4DD}',document:'\u{1F4DD}',documented:'\u{1F4DD}',test:'\u{2705}',tests:'\u{2705}',tested:'\u{2705}',testing:'\u{2705}',performance:'\u{26A1}',faster:'\u{26A1}',speed:'\u{26A1}',optimize:'\u{26A1}',optimise:'\u{26A1}',optimization:'\u{26A1}',optimisation:'\u{26A1}',security:'\u{1F512}',secure:'\u{1F512}',release:'\u{1F680}',released:'\u{1F680}',deploy:'\u{1F680}',deployed:'\u{1F680}',deployment:'\u{1F680}',config:'\u{1F527}',configure:'\u{1F527}',configuration:'\u{1F527}',settings:'\u{1F527}',style:'\u{1F484}',styles:'\u{1F484}',styling:'\u{1F484}',wip:'\u{1F6A7}',merge:'\u{1F500}',merged:'\u{1F500}',rename:'\u{1F69A}',renamed:'\u{1F69A}',move:'\u{1F69A}',moved:'\u{1F69A}',revert:'\u{23EA}',reverted:'\u{23EA}',feature:'\u{2728}',features:'\u{2728}',cleanup:'\u{1F9F9}',lint:'\u{1F6A8}',linting:'\u{1F6A8}',dependencies:'\u{1F4E6}',dependency:'\u{1F4E6}',deps:'\u{1F4E6}',package:'\u{1F4E6}',packages:'\u{1F4E6}',docker:'\u{1F433}',add:'\u{2795}',added:'\u{2795}',adds:'\u{2795}',adding:'\u{2795}',idea:'\u{1F4A1}',ideas:'\u{1F4A1}',ci:'\u{1F477}',broken:'\u{1F4A5}',breaking:'\u{1F4A5}',crash:'\u{1F4A5}',crashes:'\u{1F4A5}',accessibility:'\u{267F}',analytics:'\u{1F4C8}',metrics:'\u{1F4C8}',mock:'\u{1F921}',mocks:'\u{1F921}',translation:'\u{1F310}',translations:'\u{1F310}',hotfix:'\u{1F691}',critical:'\u{1F691}'};
+const CM_PUN={for:'4',to:'2',too:'2',one:'1',won:'1',ate:'8',wait:'w8',late:'l8',state:'st8',create:'cr8',created:'cr8d',creates:'cr8s',update:'upd8',updated:'upd8d',updates:'upd8s',migrate:'migr8',migrated:'migr8d',iterate:'iter8',iterated:'iter8d',deprecate:'deprec8',deprecated:'deprec8d',automate:'autom8',automated:'autom8d'};
 /* ladder of techniques, mildest first. edits(text,ctx) -> [{s,e,r,part?,k?}] */
 const CM_T=[
  {id:'punct',name:'Tight punctuation',tip:'No space after , ; : and no final full stop. "Fix bug, add test." becomes "Fix bug,add test"',on:1,
@@ -2806,6 +2829,7 @@ const CM_T=[
    const re2=/([.!?])( +)(?=[A-Za-z])/g;while((m=re2.exec(t)))E.push({s:m.index,e:m.index+m[0].length,r:';'});
    const f=t.match(/[.!?;:,]+\s*$/);if(f)E.push({s:t.length-f[0].length,e:t.length,r:''});return E}},
  {id:'phrases',name:'Short phrases',tip:'"in order to" to "to", "as soon as possible" to "asap", "a lot of" to "many", "make sure" to "ensure"',on:1,edits:cmMap(CM_PHRASE)},
+ {id:'acr',name:'Acronyms',tip:'pull request to PR, continuous integration to CI, end to end to e2e, work in progress to WIP, by the way to btw',on:1,edits:cmMap(CM_ACR)},
  {id:'custom',name:'My abbreviations',tip:'Your own list from the box below, one per line, like implementation=impl',on:1,edits:(t,c)=>c.custom?c.custom(t):[]},
  {id:'symbols',name:'Symbols',tip:'and to &, or to /, with to w/, at to @, "A to B" to A\u2192B, because to \u2235, not to !, greater than to >',on:1,
   edits:(t,c)=>{const E=[];let m;const map=cmMap(CM_SYM)(t);
@@ -2824,6 +2848,12 @@ const CM_T=[
     if(/[,;:.!?]$/.test(m[1])||!a||!b||VERBSET.has(a)||VERBSET.has(b)||/^(?:need|want|how|what|way|able|used|going|has|have|had|got|ready|time|try|like|going|have|due|up|back|next|according|close|prior|thanks|similar|equal|related|compared|due|stick|add|plus|fix|set|use|run|make|get|move|go|come|send|take|keep|let|help|allow|enable|ensure|ability|attempt|opportunity)$/.test(a)||/^(?:be|do|go|see|make|get|have|use|fix|add|run|the|a|an|it|that|this|them|us|me|you|him|her|their|its|our|my|your|his|keep|stop|avoid|support|prevent|allow|improve|speed|reduce|handle|show)$/.test(b))continue;
     E.push({s:m.index+m[1].length,e:m.index+m[0].length-m[2].length,r:'\u2192'})}
    return E}},
+ {id:'tight',name:'Tight symbols',tip:'"a & b" to "a&b", "x -> y" to "x\u2192y", "fix (closes #1)" to "fix(closes #1)". Only spaces you typed around symbols',on:1,
+  edits:t=>{const E=[];let m;
+   const re1=/(?<=\S) ?(->|=>|<-) ?(?=\S)/g;while((m=re1.exec(t)))E.push({s:m.index,e:m.index+m[0].length,r:m[1]==='->'?'\u2192':m[1]==='=>'?'\u21D2':'\u2190'});
+   const re2=/(?<=\S) +([&+=\u2192\u21D2\u2190\u2260\u2248\u2234\u2235@<>|\/]) +(?=\S)/g;while((m=re2.exec(t)))E.push({s:m.index,e:m.index+m[0].length,r:m[1]});
+   const re3=/(?<=[A-Za-z0-9\uE101]) +(?=\()/g;while((m=re3.exec(t)))E.push({s:m.index,e:m.index+m[0].length,r:''});
+   return E}},
  {id:'numbers',name:'Numbers',tip:'"three" to 3, "first" to 1st, "5,000" to 5k, "50 percent" to 50%',on:1,
   edits:t=>{const E=[];let m;
    const re=/(?<![\w'\u2019-])(?:(twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)[\s-](one|two|three|four|five|six|seven|eight|nine)|(zero|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)|(first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth))(?![\w'\u2019-])/gi;
@@ -2837,12 +2867,15 @@ const CM_T=[
    const re4=/(\d)\s*(?:percent|per cent)\b/gi;while((m=re4.exec(t)))E.push({s:m.index,e:m.index+m[0].length,r:m[1]+'%'});
    const re5=/\b(\d+)\s+(thousand|million)\b/gi;while((m=re5.exec(t)))E.push({s:m.index,e:m.index+m[0].length,r:m[1]+(m[2].toLowerCase()==='thousand'?'k':'M')});
    return E}},
+ {id:'units',name:'Units, days and months',tip:'minutes to min, megabytes to MB, pixels to px, Monday to Mon, September to Sep',on:1,edits:cmMap(CM_UNIT)},
  {id:'contract',name:'Contractions',tip:'"do not" to "don\'t", "it is" to "it\'s", "cannot" to "can\'t"',on:1,edits:cmMap(CM_CONTR)},
  {id:'articles',name:'Drop a / an / the',tip:'Telegraphic style: "Fix the bug in the parser" becomes "Fix bug in parser"',on:1,edits:cmDrop(['the','an','a'])},
  {id:'filler',name:'Drop filler words',tip:'just, really, very, actually, basically, simply, quite, also, please, probably, definitely ...',on:1,edits:cmDrop(['just','really','very','actually','basically','simply','quite','rather','also','please','kindly','maybe','perhaps','certainly','clearly','obviously','essentially','literally','totally','completely','entirely','absolutely','definitely','probably','somewhat','slightly','fairly','currently','finally','now'])},
  {id:'helpers',name:'Drop helper words',tip:'is, are, was, were, that, which, of, there: "bug is fixed" becomes "bug fixed"',on:1,edits:cmDrop(['is','are','was','were','am','been','being','that','which','of','there','here','has been','have been','had been'])},
  {id:'dev',name:'Developer shorthand',tip:'configuration to config, repository to repo, function to fn, dependencies to deps, database to db ...',on:1,edits:cmMap(CM_DEV)},
+ {id:'emoji',name:'Gitmoji words',tip:'fix to \u{1F41B}, add to \u2795, remove to \u{1F525}, test to \u2705, docs to \u{1F4DD}, release to \u{1F680}. Off by default: emoji can look wider than one character (try the width count) and cost 4 bytes',on:0,edits:cmMap(CM_EMO)},
  {id:'sms',name:'SMS shortening',tip:'you to u, your to ur, before to b4, for to 4, thanks to thx, please to plz, tomorrow to tmrw, great to gr8',on:1,edits:cmMap(CM_SMS)},
+ {id:'puns',name:'Number puns',tip:'for to 4, to to 2, one to 1, create to cr8, update to upd8, wait to w8. Off by default: it reads like a 2005 text message',on:0,edits:cmMap(CM_PUN)},
  {id:'noapos',name:'Drop apostrophes',tip:'"don\'t" to "dont", "it\'s" to "its"',on:1,
   edits:t=>{const E=[],re=/(?<=[A-Za-z])['\u2019](?=[A-Za-z])/g;let m;while((m=re.exec(t)))E.push({s:m.index,e:m.index+1,r:''});return E}},
  {id:'phonetic',name:'Phonetic spelling',tip:'ph to f, ck to k, double letters to one, -ight to -ite, -ing to -in, -tion to -shn, silent final e gone',on:1,
@@ -2863,6 +2896,8 @@ const CM_T=[
   edits:t=>{const E=[];let m;cmWord6.lastIndex=0;while((m=cmWord6.exec(t))){const w=m[0];const inner=[];for(let i=1;i<w.length-1;i++)if(/[aeiou]/i.test(w[i]))inner.push(i);if(inner.length<2)continue;
    const rm=idx=>{const S=new Set(idx);return w.split('').filter((c,i)=>!S.has(i)).join('')};
    E.push({s:m.index,e:m.index+w.length,r:rm(inner),part:rem=>rem>=inner.length?null:rm(inner.slice(-rem))})}return E}},
+ {id:'ligs',name:'Ligatures',tip:'fi, fl, ff, ffi, ffl and st become one character each (\uFB01 \uFB02 \uFB00 \uFB03 \uFB04 \uFB06). Looks almost the same, counts as 1. Off by default: copying or searching the text can break, and it is no help when counting bytes',on:0,
+  edits:t=>{const E=[],re=/ffi|ffl|ff|fi|fl|st/g,M={ffi:'\uFB03',ffl:'\uFB04',ff:'\uFB00',fi:'\uFB01',fl:'\uFB02',st:'\uFB06'};let m;while((m=re.exec(t)))E.push({s:m.index,e:m.index+m[0].length,r:M[m[0]]});return E}},
  {id:'camel',name:'Join words (camelCase)',tip:'Remove spaces and capitalise the next word: "fix login bug" becomes "fixLoginBug". Starts from the end so the front stays readable',on:1,tie:'end',
   edits:t=>{const E=[],re=/(?<=[A-Za-z\uE101]) (?=[A-Za-z\uE100])/g;let m;while((m=re.exec(t))){const c=t[m.index+1];E.push({s:m.index,e:m.index+2,r:c==='\uE100'?c:c.toUpperCase()})}return E}},
  {id:'weak',name:'Drop weakest words',tip:'Last resort before cutting: removes the most common short words (with, for, on, in ...) from the middle',on:1,
@@ -2873,21 +2908,41 @@ const CM_ALL=CM_T.map(x=>x.id).concat('trim');
 const CM_JOIN=t=>{const L=t.replace(/\r/g,'').split('\n').map(x=>x.replace(/^\s*(?:[-*+\u2022>]+|#{1,6}|\d{1,3}[.)])\s+/,'').trim()).filter(Boolean);let o='';
  L.forEach((l,i)=>{o+=(i?(/[.!?;:,]$/.test(L[i-1])?' ':'; '):'')+l});return o.replace(/[ \t]{2,}/g,' ').trim()};
 function cmCustom(txt){const map={};String(txt||'').split('\n').forEach(l=>{const m=l.match(/^\s*(.+?)\s*(?:=>|->|=|:)\s*(\S.*?)\s*$/);if(m&&m[1].trim())map[m[1].trim().toLowerCase()]=m[2]});return Object.keys(map).length?cmMap(map):null}
-function gitCommit(t,o){
- if(o&&o.style==='boring')return gitEtiquette(t,{limit:o.blimit,wrap:o.bwrap,type:o.btype,scope:o.bscope,breaking:o.bbrk,off:o.boff,fix:o.bfix});
- o=Object.assign({max:72,unit:'chars',off:[],cust:'',q:true,force:false},o||{});
+const cmSurv=(a,b)=>{const A=(a.toLowerCase().match(/[a-z0-9]{3,}/g)||[]),B=new Set(b.toLowerCase().match(/[a-z0-9]{3,}/g)||[]);return A.length?Math.round(A.filter(w=>B.has(w)).length/A.length*100):100};
+function cmKeep(s){const kw=String(s||'').split(/[\n,]+/).map(x=>x.trim()).filter(Boolean);if(!kw.length)return null;
+ return new RegExp("(?<![\\w'\u2019-])(?:"+kw.sort((a,b)=>b.length-a.length).map(k=>k.split(/\s+/).map(cmEsc).join('\\s+')).join('|')+")(?![\\w'\u2019-])",'gi')}
+/* one message, one line: prefix and suffix are reserved first, then the tricks run on the rest */
+function cmOne(t,o,keepRe){
  const U=CM_U[o.unit]||CM_U.chars,max=Math.max(2,Math.floor(+o.max)||72),off=new Set(o.off),used=[],before=U(t);
- if(!t||!/\S/.test(t))return{segs:[[t||'',0]],n:0,used,len:U(t||''),max,over:0,before,saved:0,text:t||''};
- const P=cmProt(t,o.q);let m=P.t;
+ let pre=String(o.pre||'').trim(),suf=String(o.suf||'').trim();if(pre)pre+=' ';if(suf)suf=' '+suf;
+ const wrapU=U(pre)+U(suf),eff=Math.max(2,max-Math.max(0,Math.floor(+o.spare)||0)-wrapU);
+ if(!t||!/\S/.test(t)){const x=(pre+suf).trim()?(pre+suf).trim():(t||'');return{segs:[[x,0]],n:0,used,len:U(x),max,over:Math.max(0,U(x)-max),before,saved:0,text:x,surv:100}}
+ const P=cmProt(t,o.q,keepRe);let m=P.t;
  const j=CM_JOIN(m);if(j!==m){const sv=U(P.un(m))-U(P.un(j));m=j;if(sv)used.push(['join',sv,1])}
  const ctx={custom:cmCustom(o.cust)};
- for(const T of CM_T){if(off.has(T.id))continue;const nd=o.force?1e9:U(P.un(m))-max;if(nd<=0)break;
+ for(const T of CM_T){if(off.has(T.id))continue;const nd=o.force?1e9:U(P.un(m))-eff;if(nd<=0)break;
   const E=T.edits(m,ctx);if(!E.length)continue;const r=cmTake(m,E,nd,U,T.tie);if(r.saved>0){m=r.t;used.push([T.id,r.saved,r.n])}}
  let out=P.un(m);
- if(!off.has('trim')&&U(out)>max){const b=U(out),chars=[...out];let acc='',w=0;const ell='\u2026',eu=U(ell);for(const c of chars){const cu=U(c);if(w+cu>max-eu)break;acc+=c;w+=cu}
+ if(!off.has('trim')&&U(out)>eff){const b=U(out),chars=[...out];let acc='',w=0;const ell='\u2026',eu=U(ell);for(const c of chars){const cu=U(c);if(w+cu>eff-eu)break;acc+=c;w+=cu}
   acc=acc.replace(/[\s,;:.\-\u2192&/]+$/,'');out=acc+ell;used.push(['trim',b-U(out),1])}
- const len=U(out);
- return{segs:[[out,0]],n:used.length,used,len,max,over:Math.max(0,len-max),before,saved:before-len,text:out};
+ const core=out;out=pre+out+suf;const len=U(out);
+ return{segs:[[out,0]],n:used.length,used,len,max,over:Math.max(0,len-max),before,saved:before-U(core),text:out,surv:cmSurv(t,core)};
+}
+/* gitCommit(text,{max,unit,off,cust,q,force,mode,pre,suf,spare,keep}) -> {segs,n,used,len,max,over,before,saved,text,surv,lines,fit}
+   mode: 'one' = the whole message becomes one line, 'subject' = only the first line is squeezed and the body stays, 'lines' = every line is its own commit */
+function gitCommit(t,o){
+ if(o&&o.style==='boring')return gitEtiquette(t,{limit:o.blimit,wrap:o.bwrap,type:o.btype,scope:o.bscope,breaking:o.bbrk,off:o.boff,fix:o.bfix});
+ o=Object.assign({max:72,unit:'chars',off:[],cust:'',q:true,force:false,mode:'one',pre:'',suf:'',spare:0,keep:''},o||{});
+ const keepRe=cmKeep(o.keep);t=t||'';
+ if(o.mode==='subject'){
+  const m=t.match(/^(\s*)([^\n]*)([\s\S]*)$/),r=cmOne(m[2],o,keepRe),text=m[1]+r.text+m[3];
+  return Object.assign({},r,{segs:[[text,0]],text,lines:1,fit:r.over?0:1})}
+ if(o.mode==='lines'){
+  const rs=[],L=t.replace(/\r/g,'').split('\n').map(l=>{if(!/\S/.test(l))return l;const r=cmOne(l,o,keepRe);rs.push(r);return r.text}),text=L.join('\n'),used=[];
+  rs.forEach(r=>r.used.forEach(u=>{const f=used.find(x=>x[0]===u[0]);if(f){f[1]+=u[1];f[2]+=u[2]}else used.push(u.slice())}));
+  const mx=k=>rs.reduce((a,r)=>Math.max(a,r[k]),0);
+  return{segs:[[text,0]],n:used.length,used,len:mx('len'),max:Math.max(2,Math.floor(+o.max)||72),over:mx('over'),before:mx('before'),saved:rs.reduce((a,r)=>a+r.saved,0),text,surv:rs.length?Math.round(rs.reduce((a,r)=>a+r.surv,0)/rs.length):100,lines:rs.length,fit:rs.filter(r=>!r.over).length}}
+ const r=cmOne(t,o,keepRe);return Object.assign(r,{lines:1,fit:r.over?0:1});
 }
 
 /* ---- Boring mode: commit etiquette (a small commitlint that can also fix what it finds) ----
@@ -3173,9 +3228,10 @@ S.commit=["Fixed the login bug lol!!! (fixes #123)\nthe validation was rejecting
  "Refactor the authentication middleware to use the new configuration system, and make sure that the database connection is properly closed when the request is finished (closes #4821).",
  "Fix the bug where users cannot log in to the application when their password contains special characters, because the validation function was rejecting them.\n\n- add three new unit tests\n- update the documentation for the repository\n- remove the old deprecated parameters from the API reference",
  "Implement the first version of the notification service with support for email and push notifications, including retry logic, rate limiting, and a comprehensive set of unit tests for every edge case we could think of.",
- "Update dependencies and fix the broken build pipeline for the documentation website deployment, which has been failing since last Tuesday because of a missing environment variable."];
+ "Update dependencies and fix the broken build pipeline for the documentation website deployment, which has been failing since last Tuesday because of a missing environment variable.",
+ "a3f9c12 Fix the bug where users cannot log in when their password contains special characters\n9be01d7 Update the documentation for the new configuration system and add three examples\n4c71e08 Remove the old deprecated parameters from the API reference because nobody uses them anymore\n7d20f4a Refactor the authentication middleware so that it is easier to test in isolation\nf8812bb Add a retry button for failed uploads, with a progress indicator and a clear error message"];
 S.tclean=["i think  the the meeting is at noon ,but i'm not sure.we should check with the team  before we leave.  maybe i can call them tomorrow","hello everyone ,thanks for coming.please remember to bring your laptop  and your your notes. the schedule is on the board ,and i will send the slides later","we went to the park yesterday.it was sunny and and warm ,so we stayed for hours.  i had a great time"];
-const NOTE={size:'Cuts or pads the text by this %. Enlarging adds no new facts.',tadd:'% of words that get a typo. Changes are highlighted.',tfix:'Fixes spelling and common grammar slips (their/there, your/you\'re, its/it\'s, would of, a/an, repeated words, capitals). Names, ALL-CAPS words, URLs and numbers are left alone.',pers:'Rewrites the text in a voice: adds its words and drops what it would never say. Strength sets how hard.',tclean:'Fixes spacing, repeated words, a lowercase "i" and missing capitals. Spelling is untouched.',tools:'One-click exact transforms. Reroll changes the Zalgo effect.',commit_b:'Checks the message like commitlint and rewrites it to follow conventional commits: a type (feat, fix, docs, refactor ...), a lowercase imperative subject with no full stop, a header that fits the limit, a blank line, a wrapped body and a tidy footer. What cannot be fixed (WIP, vague subjects) is rejected and locks Copy. Untick a rule to stop it checking or fixing.',commit:'Squeezes a commit message into the limit, mildest tricks first, and stops the moment it fits. GitHub\'s own docs cut subjects at 72 characters, and the file list can cut earlier in a narrow window, so test your limit with a real commit. Untick any trick you don\'t want. Links, #123, hashes, paths, flags and `code` are never touched.'};
+const NOTE={size:'Cuts or pads the text by this %. Enlarging adds no new facts.',tadd:'% of words that get a typo. Changes are highlighted.',tfix:'Fixes spelling and common grammar slips (their/there, your/you\'re, its/it\'s, would of, a/an, repeated words, capitals). Names, ALL-CAPS words, URLs and numbers are left alone.',pers:'Rewrites the text in a voice: adds its words and drops what it would never say. Strength sets how hard.',tclean:'Fixes spacing, repeated words, a lowercase "i" and missing capitals. Spelling is untouched.',tools:'One-click exact transforms. Reroll changes the Zalgo effect.',commit_b:'Checks the message like commitlint and rewrites it to follow conventional commits: a type (feat, fix, docs, refactor ...), a lowercase imperative subject with no full stop, a header that fits the limit, a blank line, a wrapped body and a tidy footer. What cannot be fixed (WIP, vague subjects) is rejected and locks Copy. Untick a rule to stop it checking or fixing.',commit:'Squeezes a commit message into the limit, mildest tricks first, and stops the moment it fits. GitHub\'s own docs cut subjects at 72 characters, and the file list can cut earlier in a narrow window, so test your limit with a real commit. Untick any trick you don\'t want, or pick a mood. Input says whether the whole message becomes one line, only the subject is squeezed, or every line is its own commit. Wrap reserves room for a start and end you always want, Spare keeps a safety margin, Keep protects words, and the ruler shows where the cut falls. Links, #123, hashes, paths, flags and `code` are never touched.'};
 Object.keys(TX).forEach(k=>NOTE['tone_'+k]=TX[k].note);
 $('#nk').innerHTML=TGROUPS.map(g=>`<optgroup label="${g[0]}">`+g[1].filter(k=>TN[k]).map(k=>`<option value="${k}">${TN[k]}</option>`).join('')+'</optgroup>').join('');
 let tab='size',dir=-1,tmode='add',nmode='formal',plain='',timer,last='',dfail=false;
@@ -3231,7 +3287,7 @@ $('#rr').onclick=()=>{$('#seed').value=Math.random().toString(36).slice(2,7);go(
 $('#sm').onclick=()=>setIn(pickS());
 $('#up').onclick=()=>setIn(plain);
 $('#cl').onclick=()=>setIn('');
-$('#cp').onclick=async()=>{let copied=false;try{if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(plain);copied=true}}catch(e){}if(!copied){const a=document.createElement('textarea');a.value=plain;a.setAttribute('aria-hidden','true');a.style.cssText='position:fixed;left:-9999px;top:0';document.body.append(a);a.select();try{copied=document.execCommand('copy')}catch(e){}a.remove()}$('#cp').textContent=copied?'Copied!':'Copy failed';setTimeout(()=>$('#cp').textContent='Copy',1400)};
+$('#cp').onclick=async()=>{let copied=false;try{if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(cpTxt());copied=true}}catch(e){}if(!copied){const a=document.createElement('textarea');a.value=cpTxt();a.setAttribute('aria-hidden','true');a.style.cssText='position:fixed;left:-9999px;top:0';document.body.append(a);a.select();try{copied=document.execCommand('copy')}catch(e){}a.remove()}$('#cp').textContent=copied?'Copied!':'Copy failed';setTimeout(()=>$('#cp').textContent='Copy',1400)};
 {const opt=k=>`<option value="${k}">${TOOLS[k][0]}</option>`,seen=new Set(Object.values(TG).flat()),rest=Object.keys(TOOLS).filter(k=>!seen.has(k));
  $('#tk').innerHTML=Object.entries(TG).map(([g,ks])=>`<optgroup label="${g}">${ks.filter(k=>TOOLS[k]).map(opt).join('')}</optgroup>`).join('')+(rest.length?`<optgroup label="Other">${rest.map(opt).join('')}</optgroup>`:'')}
 function renderOut(res,t){if($('#df').checked){const d=diffMarks(t,plain);if(d){let wi=0;return plain.split(/(\s+)/).map(p=>!p?'':/^\s+$/.test(p)?esc(p):(d.keep.has(wi++)?esc(p):`<mark>${esc(p)}</mark>`)).join('')}}return res.segs.map(([s,m])=>m?`<mark>${esc(s)}</mark>`:esc(s)).join('')}
@@ -3260,20 +3316,40 @@ $('#in').addEventListener('dragover',e=>e.preventDefault());
 $('#in').addEventListener('drop',e=>{const f=e.dataTransfer&&e.dataTransfer.files[0];if(f){e.preventDefault();loadText(f)}});
 $('#dl').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([plain],{type:'text/plain'}));a.download='mangled.txt';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
 /* ---- git commit tab wiring ---- */
-const CMX=CM_T.map(x=>({id:x.id,name:x.name,tip:x.tip})).concat({id:'trim',name:'Cut at the limit (\u2026)',tip:'Last resort: chop the rest and end with an ellipsis so the message is exactly within the limit'});
-let cmOff=[];try{cmOff=JSON.parse(lv('coff')||'[]')}catch(e){cmOff=[]}
-$('#ctech').innerHTML=CMX.map(x=>`<label title="${esc(x.tip).replace(/"/g,'&quot;')}" data-id="${x.id}"><input type="checkbox" value="${x.id}"${cmOff.includes(x.id)?'':' checked'}> ${esc(x.name)}</label>`).join('');
-{const m=+lv('cmax');if(m>=2)$('#cmax').value=m;if(lv('cunit')==='bytes')$('#cunit').value='bytes';$('#ccust').value=lv('ccust')||'';$('#cforce').checked=lv('cforce')==='1'}
+const CMX=CM_T.map(x=>({id:x.id,name:x.name,tip:x.tip,on:x.on})).concat({id:'trim',name:'Cut at the limit (\u2026)',tip:'Last resort: chop the rest and end with an ellipsis so the message is exactly within the limit',on:1});
+let cmOff=null;try{cmOff=JSON.parse(lv('coff'))}catch(e){cmOff=null}
+if(!Array.isArray(cmOff))cmOff=CMX.filter(x=>x.on===0).map(x=>x.id);else if(lv('cmv')!=='2'){CMX.forEach(x=>{if(x.on===0&&!cmOff.includes(x.id))cmOff.push(x.id)});sv('cmv','2');sv('coff',JSON.stringify(cmOff))}
+$('#ctech').innerHTML=CMX.map(x=>`<label title="${esc(x.tip).replace(/"/g,'&quot;')}" data-id="${x.id}"><input type="checkbox" value="${x.id}"${cmOff.includes(x.id)?'':' checked'}> ${esc(x.name)}<span class="sv"></span></label>`).join('');
+{const m=+lv('cmax');if(m>=2)$('#cmax').value=m;if(['bytes','width'].includes(lv('cunit')))$('#cunit').value=lv('cunit');$('#ccust').value=lv('ccust')||'';$('#cforce').checked=lv('cforce')==='1';
+ if(['one','subject','lines'].includes(lv('cmode')))$('#cmode').value=lv('cmode');const sp=+lv('cspare');if(sp>0)$('#cspare').value=Math.min(50,sp);$('#cpfx').value=lv('cpfx')||'';$('#csfx').value=lv('csfx')||'';$('#ckeep').value=lv('ckeep')||'';if(['bash','ps'].includes(lv('ccopy')))$('#ccopy').value=lv('ccopy')}
 const cmPre=()=>{const v=$('#cmax').value;$('#cpre').value=['72','50'].includes(v)?v:''};cmPre();
-const cmFunOpts=()=>({max:Math.max(2,Math.min(2000,Math.floor(+$('#cmax').value)||72)),unit:$('#cunit').value,off:[...document.querySelectorAll('#ctech input')].filter(i=>!i.checked).map(i=>i.value),cust:$('#ccust').value,force:$('#cforce').checked});
+const cmFunOpts=()=>({max:Math.max(2,Math.min(2000,Math.floor(+$('#cmax').value)||72)),unit:$('#cunit').value,off:[...document.querySelectorAll('#ctech input')].filter(i=>!i.checked).map(i=>i.value),cust:$('#ccust').value,force:$('#cforce').checked,mode:$('#cmode').value,spare:Math.max(0,Math.min(50,Math.floor(+$('#cspare').value)||0)),pre:$('#cpfx').value,suf:$('#csfx').value,keep:$('#ckeep').value});
 const cmNames=Object.fromEntries(CMX.map(x=>[x.id,x.name]));
 function cmInfo(r){if(r.etq)return` | boring | ${r.ign?'skipped (merge/revert/fixup)':r.ok?'accepted':'rejected, '+r.errors+' error'+(r.errors>1?'s':'')}${r.warns?', '+r.warns+' warning'+(r.warns>1?'s':''):''}${r.fixes?' | fixed '+r.fixes:''}`;
- const u=r.used.filter(x=>x[0]!=='join'||x[1]);return` | ${r.len}/${r.max}${$('#cunit').value==='bytes'?' bytes':''} ${r.over?r.over+' over':'fits'}${u.length?' | used: '+u.map(x=>`${x[0]} -${x[1]}`).join(', '):''}`}
+ const u=r.used.filter(x=>x[0]!=='join'||x[1]),un=$('#cunit').value==='bytes'?' bytes':$('#cunit').value==='width'?' wide':'';
+ return` | ${r.lines>1?`worst line ${r.len}/${r.max}${un} | ${r.fit} of ${r.lines} lines fit`:`${r.len}/${r.max}${un} ${r.over?r.over+' over':'fits'}`}${r.surv<100?` | words intact ${r.surv}%`:''}${u.length?' | used: '+u.map(x=>`${x[0]} -${x[1]}`).join(', '):''}`}
+function cmView(r){const el=$('#cview'),U=CM_U[$('#cunit').value]||CM_U.chars,N=r.max,all=r.text.split('\n'),ls=all.slice(0,8);
+ if(!r.text.trim()){el.hidden=true;return}el.hidden=false;
+ const W=Math.min(200,Math.max(N,...ls.map(l=>[...l].length)));let ru='';for(let i=1;i<=W;i++)ru+=i===N?'\u25BC':i%10===0?String((i/10)%10):i%5===0?'+':'\u00B7';
+ const rows=ls.map(l=>{let a='',b='',w=0,cut=false;for(const c of l){if(!cut&&w+U(c)>N)cut=true;if(cut)b+=c;else{a+=c;w+=U(c)}}return esc(a)+(b?`<span class="ov">${esc(b)}</span>`:'')});
+ el.innerHTML=`<span class="rl">${ru}</span>\n`+rows.join('\n')+(all.length>8?'\n<span class="rl">...</span>':'')}
 function cmDraw(r){if(r.etq){bDraw(r);return}
- const m=$('#cmeter');m.classList.toggle('over',r.over>0);m.firstElementChild.style.width=Math.min(100,r.len/r.max*100)+'%';$('#cmetxt').textContent=`${r.len} / ${r.max}${r.over?`  (${r.over} over)`:r.before>r.max?'  (squeezed from '+r.before+')':''}`;
- const used=new Set(r.used.map(x=>x[0]));document.querySelectorAll('#ctech label').forEach(l=>{l.classList.toggle('used',used.has(l.dataset.id));const u=r.used.find(x=>x[0]===l.dataset.id);l.title=(CMX.find(x=>x.id===l.dataset.id)||{}).tip+(u?` [saved ${u[1]}]`:'')})}
-const cmSave=()=>{sv('cmax',$('#cmax').value);sv('cunit',$('#cunit').value);sv('ccust',$('#ccust').value);sv('cforce',$('#cforce').checked?'1':'0');sv('coff',JSON.stringify([...document.querySelectorAll('#ctech input')].filter(i=>!i.checked).map(i=>i.value)))};
-['#cmax','#cunit','#ccust','#cforce'].forEach(s=>{$(s).addEventListener('input',()=>{cmPre();cmSave();go()});$(s).addEventListener('change',()=>{cmPre();cmSave();go()})});
+ const m=$('#cmeter');m.classList.toggle('over',r.over>0);m.firstElementChild.style.width=Math.min(100,r.len/r.max*100)+'%';
+ $('#cmetxt').textContent=r.lines>1?`worst line ${r.len} / ${r.max}${r.over?`  (${r.over} over)`:''}  |  ${r.fit} of ${r.lines} lines fit`:`${r.len} / ${r.max}${r.over?`  (${r.over} over)`:r.before>r.max?'  (squeezed from '+r.before+')':''}`;
+ cmView(r);
+ const used=new Set(r.used.map(x=>x[0]));document.querySelectorAll('#ctech label').forEach(l=>{const u=r.used.find(x=>x[0]===l.dataset.id);l.classList.toggle('used',used.has(l.dataset.id));l.querySelector('.sv').textContent=u?'-'+u[1]:'';l.title=(CMX.find(x=>x.id===l.dataset.id)||{}).tip+(u?` [saved ${u[1]}]`:'')})}
+const cmSave=()=>{sv('cmax',$('#cmax').value);sv('cunit',$('#cunit').value);sv('ccust',$('#ccust').value);sv('cforce',$('#cforce').checked?'1':'0');sv('cmode',$('#cmode').value);sv('cspare',$('#cspare').value);sv('cpfx',$('#cpfx').value);sv('csfx',$('#csfx').value);sv('ckeep',$('#ckeep').value);sv('ccopy',$('#ccopy').value);sv('coff',JSON.stringify([...document.querySelectorAll('#ctech input')].filter(i=>!i.checked).map(i=>i.value)))};
+['#cmax','#cunit','#ccust','#cforce','#cmode','#cspare','#cpfx','#csfx','#ckeep'].forEach(s=>{$(s).addEventListener('input',()=>{cmPre();cmSave();go()});$(s).addEventListener('change',()=>{cmPre();cmSave();go()})});
+$('#ccopy').addEventListener('change',cmSave);
+/* mood presets: tick a ready-made set of tricks */
+const CM_GENTLE=['punct','phrases','acr','custom','symbols','tight','numbers','units','contract','articles','filler'],CM_BAL=CM_GENTLE.concat(['helpers','dev','sms','noapos']),CM_SAV=CM_BAL.concat(['phonetic','tails','middles','vowels','camel','weak','trim']);
+const CM_MOODS={Gentle:CM_GENTLE,Balanced:CM_BAL,Savage:CM_SAV,Everything:null};
+document.querySelectorAll('[data-mood]').forEach(b=>b.onclick=()=>{const set=CM_MOODS[b.dataset.mood];document.querySelectorAll('#ctech input').forEach(i=>i.checked=!set||set.includes(i.value));cmSave();go()});
+/* copy as a git command */
+function cmCopyAs(s,m){const q=m==='ps'?x=>"'"+x.replace(/['\u2018\u2019\u201A\u201B]/g,'$&$&')+"'":x=>"'"+x.replace(/'/g,"'\\''")+"'";
+ const cmd=msg=>{const ps=msg.replace(/\r/g,'').split(/\n\s*\n/).map(p=>p.replace(/^\n+|\n+$/g,'')).filter(p=>p.length);return ps.length?'git commit '+ps.map(p=>'-m '+q(p)).join(' '):''};
+ return cmStyle==='fun'&&$('#cmode').value==='lines'?s.split('\n').filter(l=>l.trim()).map(cmd).join('\n'):cmd(s)}
+function cpTxt(){if(tab!=='commit'||pipeOn)return plain;const m=$('#ccopy').value;return m==='plain'||!plain.trim()?plain:cmCopyAs(plain,m)}
 $('#ctech').addEventListener('change',()=>{cmSave();go()});
 $('#cpre').addEventListener('change',()=>{if($('#cpre').value){$('#cmax').value=$('#cpre').value;cmSave();go()}});
 $('#cton').onclick=()=>{document.querySelectorAll('#ctech input').forEach(i=>i.checked=true);cmSave();go()};
