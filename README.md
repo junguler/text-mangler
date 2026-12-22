@@ -44,9 +44,3 @@ github pages are static, meaning this code runs on your device, you can just mak
 * data-dictionary.js: the word list for fixing typos, about 80k words ranked by frequency. it was built from the old list cleaned against the hunspell en_US and en_GB dictionaries, so junk words like sned or verry no longer count as real words and steal corrections
 * data-lexicon.js: definitions, synonyms and antonyms (WordNet 3.0) plus pronunciations for rhymes (CMU pronouncing dictionary), about 34k words, loaded once the first time a lookup tool runs. keep it next to index.html
 * both files were built offline once, the page itself needs nothing but these files
-
-## credits and licenses
-
-* WordNet 3.0 Copyright 2006 by Princeton University. All rights reserved. WordNet is used under the WordNet license https://wordnet.princeton.edu/license-and-commercial-use
-* CMU Pronouncing Dictionary, Carnegie Mellon University, BSD style license
-* hunspell en_US / en_GB word lists (SCOWL and related projects, permissive licenses) were only used to clean the dictionary at build time
