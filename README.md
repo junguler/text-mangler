@@ -3,9 +3,9 @@ a single page that takes some text and messes with it in every way i could think
 
 * shrink / enlarge: cut or pad the text by a percentage, cheapest edits first and spread over the text, the slider only adds or removes edits so the text doesn't reshuffle
 * tone: 52 tones in 4 groups (register, manner, emotion, attitude), each one runs the same layers as a personality, the slider is how hard it pushes
-* typos: add typos by percentage, fix typos (dictionary + american english grammar, works offline) or clean up spacing and capitals
+* typos: add typos by percentage, fix typos (an 80k word dictionary cleaned against hunspell, about 900 common misspellings, american english, grammar rules for their/there, to/too, its/it's, me and him, everybody have, fewer/less, whose/who's and more, works offline) or clean up spacing and capitals
 * personality: 138 voices like pirate, wizard, drunk, hemingway, vowel thief, gollum, negative nancy, positive poly, syllable eater and syllable adder, strength slider goes from a light touch to all out. voices take away as well as add: terse ones (hemingway, minimal, telegram, zombie, drill sergeant) shrink the text first and cut asides, trailing clauses and whole middle sentences, wordy ones (legalese, bureaucrat, romance novel) stretch it, shy and forgetful ones trail off mid sentence, the vowel thief eats vowels, stream of consciousness drops all punctuation. long sentences get cut first, short ones are left alone. closers react to the sentence they follow (a question gets a different closer than a gloomy sentence), some voices get stronger or weaker towards the end (drunk, stressed, sleepy) and nothing in quotes, links or numbers is ever touched
-* tools: 138 exact one click tools, case, reverse, encode, sort lines, word counts and so on
+* tools: 155 exact one click tools, case, reverse, encode, sort lines, word counts and so on. new groups: lookup (define, synonyms, antonyms, rhymes, word forms, word finder like c?t or un*able, anagrams, spelling report), writing (readability scores, filler and hedge words, passive voice, long sentences, cliches) and format (json pretty and minify, markdown to html, lorem ipsum)
 * git commit: crams a commit message into a character limit (72 by default, github cuts commit subjects there), it only starts shrinking once the message is over the limit and tries the mildest tricks first, joining lines, tight punctuation, short phrases, symbols, numbers, dropping a/an/the and helper words, dev shorthand (config, repo, deps), sms shortening, syllable eating, dropping inner vowels, camelCase joining and as a last resort a hard cut with an ellipsis, every trick can be ticked off and you can add your own abbreviations, links, #123, hashes, paths, flags and `code` are never touched
 * the fun mode got a lot more to play with: input can be one message joined into one line, just the subject (the body stays as is) or one commit per line (paste a git log), wrap reserves room for a start like `fix:` and an end like `(#123)`, spare keeps a few characters of safety margin, keep protects words you never want touched, you can count characters, bytes or width (emoji = 2), and a ruler under the meter shows exactly where the cut falls
 * the commit tricks are now sorted in five tiers and always run in that order: lossless (tidy spaces, squashed repeats, github short refs like `owner/repo#12` and 7 character hashes, one character symbols like … and —, no final full stop), tidy (tight punctuation, no oxford comma, joined hyphens, plainer shorter words like utilize -> use), telegraphic (a/an/the, filler, "I" and "this commit", imperative verbs), slang and mangling last. nothing destructive runs while a gentler trick can still do the job
@@ -38,3 +38,15 @@ this is a self contained project, nothing to install and nothing leaves your dev
 * wllama.wasm and wllama-wasm.js: the ai engine, only touched when you load a model (wllama-wasm.js is only used when you open the page from a file)
 
 github pages are static, meaning this code runs on your device, you can just make a local copy of the folder if you don't want to always open the site, the only catch is that the ai runs on a single thread when you open it from a file
+
+## data files
+
+* data-dictionary.js: the word list for fixing typos, about 80k words ranked by frequency. it was built from the old list cleaned against the hunspell en_US and en_GB dictionaries, so junk words like sned or verry no longer count as real words and steal corrections
+* data-lexicon.js: definitions, synonyms and antonyms (WordNet 3.0) plus pronunciations for rhymes (CMU pronouncing dictionary), about 34k words, loaded once the first time a lookup tool runs. keep it next to index.html
+* both files were built offline once, the page itself needs nothing but these files
+
+## credits and licenses
+
+* WordNet 3.0 Copyright 2006 by Princeton University. All rights reserved. WordNet is used under the WordNet license https://wordnet.princeton.edu/license-and-commercial-use
+* CMU Pronouncing Dictionary, Carnegie Mellon University, BSD style license
+* hunspell en_US / en_GB word lists (SCOWL and related projects, permissive licenses) were only used to clean the dictionary at build time

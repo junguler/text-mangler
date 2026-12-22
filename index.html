@@ -439,6 +439,7 @@ const KB=(()=>{const rows=['qwertyuiop','asdfghjkl','zxcvbnm'],n={};rows.forEach
 const MS={definitely:'definately',separate:'seperate',receive:'recieve',occurred:'occured',until:'untill',believe:'beleive',tomorrow:'tommorow',necessary:'neccessary',their:'there',there:'their',then:'than',than:'then',too:'to',lose:'loose',loose:'lose',effect:'affect',affect:'effect',which:'wich',because:'becuase',friend:'freind',beautiful:'beutiful',different:'diffrent',really:'realy',people:'peple',weird:'wierd',across:'accross',thought:'thougt',through:'throught',knowledge:'knowlege'};
 const MS2={accommodate:'acommodate',embarrass:'embarass',occasion:'ocasion',environment:'enviroment',government:'goverment',immediately:'immediatly',restaurant:'restaraunt',address:'adress',beginning:'begining',calendar:'calender',interesting:'intresting',successful:'succesful',professional:'profesional',experience:'experiance',comfortable:'comfertable',recommend:'reccomend',embarassing:'embarrasing',business:'buisness',wednesday:'wensday',february:'febuary',library:'libary',surprise:'suprise',original:'orignal',quiet:'quite',whether:'wether',advise:'advice',your:'youre',weather:'wheather',should:'shoud',would:'woudl',could:'coudl',again:'agian',actually:'actualy',together:'togther',another:'anouther',everything:'everyting',probably:'probaly',especially:'especialy',entire:'entier',finally:'finaly'};
 Object.keys(MS2).forEach(k=>{if(!MS[k])MS[k]=MS2[k]});
+const PHON=new Set('sc cs ck kc ie ei ae ea ou uo ao oa iy yi zs sz td dt fv vf mn nm jg gj qk kq cq qc ph hp aa ee'.split(' '));
 const kadj=(a,b)=>!!(KB[a]&&KB[a].includes(b))||!!(KB[b]&&KB[b].includes(a));
 const isV=c=>'aeiou'.includes(c);
 const wpick=(items,rw)=>items.map(([k,w])=>[k,Math.pow(Math.max(rw(),1e-9),1/w)]).sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
@@ -503,7 +504,7 @@ function cands(w){
  for(let i=0;i<=w.length;i++){
   const a=w.slice(0,i),b=w.slice(i);
   if(b){add(a+b.slice(1),(w[i]===w[i-1]||w[i]===w[i+1])?0.3:2);
-   for(const c of AL)if(c!==b[0])add(a+c+b.slice(1),kadj(b[0],c)?1:(isV(b[0])&&isV(c))?1.5:3)}
+   for(const c of AL)if(c!==b[0])add(a+c+b.slice(1),kadj(b[0],c)?1:(isV(b[0])&&isV(c))?1.5:PHON.has(b[0]+c)?1.3:3)}
   if(b.length>1&&b[0]!==b[1])add(a+b[1]+b[0]+b.slice(2),0.5);
   for(const c of AL)add(a+c+b,(c===w[i-1]||c===w[i])?0.5:isV(c)?1.2:2);
  }
@@ -570,7 +571,7 @@ function typoFix(t,q){
   if(/^[A-Za-z]{2,}$/.test(x)){
    const start=/[.!?\n]\s*$/.test(prev)||prev==='.'&&i==0;
    const skip=(/^[A-Z][a-z]/.test(x)&&!start)||(x===x.toUpperCase())||(tk[i-1]==='.'&&/^\p{L}/u.test(tk[i-2]||''))||(tk[i+1]==='.'&&/^\p{L}/u.test(tk[i+2]||''))||/^(?:ii|iii|iv|vi|vii|viii|ix|xi|xii)$/i.test(x);
-   if(!skip){const lw=x.toLowerCase(),f=FIXEDMAP[lw]||(us&&usSpell(lw,x!==lw))||fixWord(lw,{p:pw(i)});if(f){out[i]=mc(f,x);ch.add(i)}}
+   if(!skip){const lw=x.toLowerCase();let f=FIXEDMAP[lw]||(us&&usSpell(lw,x!==lw))||fixWord(lw,{p:pw(i)});if(f&&CTR[f.toLowerCase()])f=CTR[f.toLowerCase()];if(f){out[i]=mc(f,x);ch.add(i)}}
   }
   if(/\S/.test(x))prev=x;else if(/\n/.test(x))prev+='\n';
  });
@@ -656,11 +657,37 @@ const VBS=new Set(VB),SB=Object.assign(Object.create(null),{has:'have',does:'do'
 const PP=Object.assign(Object.create(null),{went:'gone',came:'come',saw:'seen',ate:'eaten',did:'done',took:'taken',wrote:'written',began:'begun',drank:'drunk',swam:'swum',sang:'sung',rang:'rung',ran:'run',gave:'given',knew:'known',grew:'grown',threw:'thrown',flew:'flown',drove:'driven',rode:'ridden',broke:'broken',spoke:'spoken',chose:'chosen',stole:'stolen',froze:'frozen',forgot:'forgotten',hid:'hidden',fell:'fallen',shook:'shaken',woke:'woken',wore:'worn',tore:'torn',blew:'blown',drew:'drawn',was:'been',were:'been'});
 const PP_S=GS('went came saw ate did took wrote began drank gave knew grew threw flew drove rode broke spoke chose stole froze forgot hid shook woke blew');
 const FIXED=Object.assign(Object.create(null),{alot:'a lot',incase:'in case',infact:'in fact',aswell:'as well',eachother:'each other',noone:'no one',atleast:'at least',thankyou:'thank you',irregardless:'regardless',supposably:'supposedly',expresso:'espresso',nucular:'nuclear',everytime:'every time',infront:'in front',inbetween:'in between',ect:'etc',alittle:'a little'});
+const MISSP="abandonned:abandoned,abscence:absence,absense:absence,acadamy:academy,acceptible:acceptable,accidently:accidentally,accomodate:accommodate,accomodation:accommodation,accross:across,acheive:achieve,acheived:achieved,acheivement:achievement,acknowlege:acknowledge,acomplish:accomplish,acquaintence:acquaintance,adress:address,adressed:addressed,adressing:addressing,agressive:aggressive,agression:aggression,alchohol:alcohol,allready:already,amature:amateur,ammount:amount,anual:annual,apparant:apparent,apparantly:apparently,appearence:appearance,arguement:argument,artical:article,athelete:athlete,auxilary:auxiliary,availible:available,avalable:available,awfull:awful,basicly:basically,beatiful:beautiful,beutiful:beautiful,becuase:because,becaus:because,beacuse:because,becasue:because,becouse:because,bacause:because,beause:because,becuse:because,bcause:because,begining:beginning,beggining:beginning,beleive:believe,belive:believe,beleived:believed,beleives:believes,beleve:believe,buisness:business,bussiness:business,calender:calendar,camoflage:camouflage,catagory:category,cemetary:cemetery,changable:changeable,charachter:character,cheif:chief,collegue:colleague,comming:coming,commited:committed,commitee:committee,comparision:comparison,competely:completely,completly:completely,concious:conscious,concensus:consensus,congradulations:congratulations,consistant:consistent,contraversy:controversy,corparate:corporate,curiousity:curiosity,decieve:deceive,definate:definite,definatly:definitely,definitly:definitely,definatley:definitely,definately:definitely,desparate:desperate,develope:develop,developement:development,dilema:dilemma,dissapear:disappear,dissapoint:disappoint,dissappear:disappear,dissappoint:disappoint,dosent:doesn't,dosen't:doesn't,dosn't:doesn't,eigth:eighth,embarass:embarrass,embarassed:embarrassed,embarassing:embarrassing,enviroment:environment,enviornment:environment,equiptment:equipment,exagerate:exaggerate,excede:exceed,excellant:excellent,existance:existence,exsist:exist,experiance:experience,explaination:explanation,extreem:extreme,facinating:fascinating,familar:familiar,febuary:February,finaly:finally,foriegn:foreign,forseeable:foreseeable,fourty:forty,freind:friend,freinds:friends,firend:friend,frend:friend,friendley:friendly,fullfil:fulfill,futher:further,gaurd:guard,garantee:guarantee,gaurantee:guarantee,goverment:government,grammer:grammar,gratefull:grateful,greatful:grateful,guidence:guidance,happend:happened,happenned:happened,hapened:happened,hapen:happen,harrass:harass,heighth:height,hieght:height,heirarchy:hierarchy,hipocrit:hypocrite,humerous:humorous,hygene:hygiene,ignorence:ignorance,imediately:immediately,immediatly:immediately,immigrent:immigrant,incidently:incidentally,increadible:incredible,incredable:incredible,independant:independent,indispensible:indispensable,inteligence:intelligence,intresting:interesting,interesing:interesting,intersting:interesting,interupt:interrupt,intrest:interest,intrested:interested,interrested:interested,irresistable:irresistible,jelous:jealous,jewelery:jewelry,kindergarden:kindergarten,knowlege:knowledge,laboratry:laboratory,langauge:language,languange:language,lenght:length,liason:liaison,libary:library,lisence:license,lisense:license,lonley:lonely,maintainance:maintenance,maintenence:maintenance,manuever:maneuver,mathmatics:mathematics,medicin:medicine,mesage:message,millenium:millennium,miniscule:minuscule,mischievious:mischievous,mispell:misspell,mispelled:misspelled,mispelling:misspelling,morgage:mortgage,mountian:mountain,neccessary:necessary,necesary:necessary,nesecary:necessary,nessesary:necessary,neice:niece,nieghbor:neighbor,noticable:noticeable,occassion:occasion,ocasion:occasion,ocassion:occasion,occurance:occurrence,occurence:occurrence,occured:occurred,ocurred:occurred,offical:official,ofcourse:of course,oppurtunity:opportunity,oportunity:opportunity,oposite:opposite,oppisite:opposite,oppinion:opinion,opinon:opinion,orignal:original,outragous:outrageous,paralel:parallel,parliment:parliament,particulary:particularly,paticular:particular,peice:piece,percieve:perceive,perfom:perform,performence:performance,permanant:permanent,persistant:persistent,personel:personnel,personaly:personally,persue:pursue,phillosophy:philosophy,plesant:pleasant,pleasent:pleasant,politican:politician,posession:possession,possesion:possession,posible:possible,possable:possible,imposible:impossible,impossable:impossible,potatos:potatoes,tomatos:tomatoes,practicle:practical,preceed:precede,prefered:preferred,presance:presence,presedent:precedent,presidant:president,priviledge:privilege,probaly:probably,probly:probably,probablly:probably,proably:probably,proffesional:professional,profesional:professional,professer:professor,promiss:promise,pronounciation:pronunciation,propoganda:propaganda,protien:protein,psycology:psychology,pyschology:psychology,publically:publicly,quarentine:quarantine,questionaire:questionnaire,qeustion:question,questoin:question,quesiton:question,realy:really,reccomend:recommend,reccommend:recommend,recomend:recommend,recieve:receive,recieved:received,recieving:receiving,reciept:receipt,refered:referred,referance:reference,relevent:relevant,religous:religious,remeber:remember,rember:remember,remembrence:remembrance,repitition:repetition,resistence:resistance,resturant:restaurant,restaraunt:restaurant,restuarant:restaurant,reasearch:research,reserach:research,responsability:responsibility,responsibilty:responsibility,responsable:responsible,rediculous:ridiculous,ridiculus:ridiculous,rythm:rhythm,rythem:rhythm,sacrafice:sacrifice,safty:safety,saftey:safety,sandwhich:sandwich,sargent:sergeant,satelite:satellite,saterday:Saturday,scedule:schedule,scheduel:schedule,sience:science,scince:science,secratary:secretary,secretery:secretary,sentance:sentence,seperate:separate,seperated:separated,seperately:separately,sepparate:separate,seige:siege,sieze:seize,similer:similar,sincerly:sincerely,sinse:since,somtimes:sometimes,soliders:soldiers,speach:speech,stoping:stopping,strenght:strength,stuborn:stubborn,studing:studying,succesful:successful,successfull:successful,sucess:success,sucessful:successful,succesfully:successfully,sucessfully:successfully,succeded:succeeded,sufficent:sufficient,sugest:suggest,supercede:supersede,supose:suppose,suppossed:supposed,supposably:supposedly,suprise:surprise,surprize:surprise,suprised:surprised,suprising:surprising,surpise:surprise,supprise:surprise,sylable:syllable,symetry:symmetry,tatoo:tattoo,temperture:temperature,temprature:temperature,tempreture:temperature,tendancy:tendency,terrable:terrible,terible:terrible,therfore:therefore,thier:their,theif:thief,thougth:thought,threshhold:threshold,togehter:together,togther:together,tommorow:tomorrow,tomorow:tomorrow,tommorrow:tomorrow,tomrrow:tomorrow,tomarrow:tomorrow,tounge:tongue,tounament:tournament,tradgedy:tragedy,tradegy:tragedy,transfered:transferred,truely:truly,truthfull:truthful,tution:tuition,twelth:twelfth,tyrany:tyranny,ubiquitious:ubiquitous,undoubtably:undoubtedly,unecessary:unnecessary,unnecesary:unnecessary,unforseen:unforeseen,unfortunatly:unfortunately,unfortunetly:unfortunately,unfortunatley:unfortunately,univercity:university,universty:university,unkown:unknown,unusuall:unusual,untill:until,usally:usually,usualy:usually,usefull:useful,useing:using,vaccum:vacuum,vaction:vacation,valueable:valuable,vegtable:vegetable,vegatable:vegetable,vehical:vehicle,veichle:vehicle,vengance:vengeance,visable:visible,visiter:visitor,wensday:Wednesday,wendsday:Wednesday,wednsday:Wednesday,weigth:weight,wieght:weight,wellcome:welcome,wierd:weird,wheter:whether,whereever:wherever,wich:which,whic:which,whihc:which,whith:with,withold:withhold,woud:would,writen:written,writting:writing,writeing:writing,yeild:yield,yeasterday:yesterday,yesturday:yesterday,yestarday:yesterday,yesteday:yesterday,comfortible:comfortable,comfertable:comfortable,confortable:comfortable,diffrent:different,differnt:different,diferent:different,difficulity:difficulty,dificult:difficult,importent:important,importan:important,improtant:important,teh:the,hte:the,adn:and,taht:that,ahve:have,hvae:have,haev:have,jsut:just,waht:what,whta:what,wih:with,wiht:with,thsi:this,tihs:this,abotu:about,aboout:about,abuot:about,aobut:about,yuo:you,yoru:your,yuor:your,coudl:could,shoudl:should,woudl:would,wuold:would,cuold:could,shuold:should,peopel:people,pepole:people,peple:people,poeple:people,somthing:something,somethign:something,soemthing:something,everthing:everything,evrything:everything,evrybody:everybody,everbody:everybody,evryone:everyone,anythign:anything,nothign:nothing,thign:thing,thigns:things,wihtout:without,withough:without,whithout:without,wthout:without,tehre:there,tehy:they,thye:they,hwo:how,otehr:other,aslo:also,agian:again,agin:again,doign:doing,goign:going,comign:coming,haveing:having,makeing:making,takeing:taking,thinkign:thinking,lookign:looking,tryign:trying,sayign:saying,beeing:being,frmo:from,fomr:from,knwo:know,konw:know,cna:can,liek:like,lkie:like,mkae:make,amke:make,maek:make,tiem:time,wnat:want,nto:not,loveing:loving,verry:very,exsit:exist,aquire:acquire,adminstration:administration,agrument:argument,alegiance:allegiance,algorythm:algorithm,algoritm:algorithm,allegedely:allegedly,anihilate:annihilate,anniversery:anniversary,anonymus:anonymous,anwser:answer,anser:answer,arround:around,assasination:assassination,assistent:assistant,atmoshpere:atmosphere,attendence:attendance,auidence:audience,begginer:beginner,beginer:beginner,bizzare:bizarre,boundry:boundary,breif:brief,brillant:brilliant,buracracy:bureaucracy,cantalope:cantaloupe,carribean:Caribbean,certian:certain,chalenge:challenge,challange:challenge,cieling:ceiling,coffe:coffee,comitted:committed,compatability:compatibility,compleatly:completely,comunicate:communicate,comunication:communication,conected:connected,conection:connection,conveniant:convenient,convinient:convenient,cooridinate:coordinate,critisism:criticism,critcal:critical,decison:decision,delimma:dilemma,desicion:decision,desireable:desirable,destory:destroy,diffrence:difference,differance:difference,discription:description,dicussion:discussion,discusion:discussion,dissappointed:disappointed,disipline:discipline,doller:dollar,drasticly:drastically,easly:easily,effecient:efficient,elligible:eligible,embarrasing:embarrassing,emmediately:immediately,enterance:entrance,entertainement:entertainment,enthusiam:enthusiasm,equiped:equipped,errror:error,especialy:especially,eventualy:eventually,everytime:every time,excercise:exercise,exellent:excellent,exhasted:exhausted,exilerate:exhilarate,existant:existent,extention:extension,familly:family,fasinate:fascinate,favourate:favorite,favorit:favorite,feild:field,fianlly:finally,flourescent:fluorescent,forign:foreign,fortunatly:fortunately,freqency:frequency,frequentely:frequently,fufill:fulfill,fundamentaly:fundamentally,furthur:further,genrally:generally,generaly:generally,gouvernment:government,hapiness:happiness,happyness:happiness,harasment:harassment,hight:height,holliday:holiday,horible:horrible,hospitle:hospital,howver:however,humourous:humorous,hunderd:hundred,hundered:hundred,idenity:identity,illigal:illegal,imagin:imagine,imaginery:imaginary,immitate:imitate,importence:importance,incase:in case,inconvienient:inconvenient,indentity:identity,infomation:information,informaton:information,inital:initial,initail:initial,inovation:innovation,insistant:insistent,inspite:in spite,instituion:institution,intelligance:intelligence,intension:intention,interfear:interfere,internel:internal,interpretor:interpreter,intirely:entirely,invitaion:invitation,involvment:involvement,irrelevent:irrelevant,jeopordy:jeopardy,journy:journey,jucie:juice,knowlegde:knowledge,labratory:laboratory,lable:label,laguage:language,lauch:launch,lazyness:laziness,legitamate:legitimate,leasure:leisure,lenth:length,libarary:library,liscense:license,litrature:literature,liklihood:likelihood,likley:likely,lollypop:lollipop,maintenace:maintenance,managment:management,marrige:marriage,mathamatics:mathematics,mecanic:mechanic,medeval:medieval,mediterranian:Mediterranean,memmory:memory,mentionned:mentioned,mesure:measure,minature:miniature,minimun:minimum,mistery:mystery,momento:memento,morroccan:Moroccan,mysterous:mysterious,naturaly:naturally,necessery:necessary,negociate:negotiate,neigbor:neighbor,nineth:ninth,ninty:ninety,noone:no one,nowadys:nowadays,obediant:obedient,obsticle:obstacle,occassionally:occasionally,occuring:occurring,ocurring:occurring,omision:omission,omited:omitted,optomistic:optimistic,orginal:original,otherwize:otherwise,outloud:out loud,pamplet:pamphlet,pasttime:pastime,peculier:peculiar,percentge:percentage,perhapse:perhaps,permision:permission,perseverence:perseverance,persuit:pursuit,pharoah:pharaoh,phenomenom:phenomenon,phisical:physical,physicaly:physically,plagarism:plagiarism,plateu:plateau,pocession:possession,politicly:politically,pollitical:political,popluar:popular,possably:possibly,practicaly:practically,precice:precise,predjudice:prejudice,prejudise:prejudice,premission:permission,presense:presence,pressue:pressure,prevelant:prevalent,primative:primitive,principel:principal,priveledge:privilege,privelege:privilege,probelm:problem,problme:problem,proceedure:procedure,profesor:professor,promisse:promise,prononciation:pronunciation,propper:proper,prosess:process,publicaly:publicly,puting:putting,quater:quarter,reccuring:recurring,recepit:receipt,receit:receipt,receeding:receding,recogize:recognize,recomendation:recommendation,refrence:reference,regluar:regular,relection:reflection,releive:relieve,relavant:relevant,remaning:remaining,remmeber:remember,renound:renowned,repetative:repetitive,reponse:response,representitive:representative,requirment:requirement,resaurant:restaurant,resouce:resource,rhythem:rhythm,rigourous:rigorous,roomate:roommate,sacrilegeous:sacrilegious,safly:safely,saxaphone:saxophone,scarey:scary,scenary:scenery,scientfic:scientific,secound:second,seperatly:separately,shedule:schedule,sheduled:scheduled,shoud:should,similiar:similar,simpley:simply,sincerley:sincerely,slighly:slightly,soical:social,socities:societies,sofisticated:sophisticated,sorce:source,sourcery:sorcery,sovreign:sovereign,specialy:especially,specifc:specific,specificly:specifically,spectacluar:spectacular,sponser:sponsor,spritual:spiritual,straigth:straight,stragedy:strategy,straegy:strategy,stregth:strength,strickt:strict,stucture:structure,sumary:summary,sumarize:summarize,superintendant:superintendent,supress:suppress,surounding:surrounding,suround:surround,surviver:survivor,suseptible:susceptible,sympethy:sympathy,synonomous:synonymous,tecnology:technology,techology:technology,teritory:territory,theirselves:themselves,theorys:theories,thoughtfull:thoughtful,tomatoe:tomato,toughts:thoughts,tradtion:tradition,traditonal:traditional,tranlsate:translate,transation:translation,trasnlation:translation,tecnique:technique,trully:truly,tyipcal:typical,unconcious:unconscious,undertand:understand,understnad:understand,unfourtunately:unfortunately,uniqe:unique,untilised:utilized,upcomming:upcoming,usuage:usage,utilitiy:utility,vacume:vacuum,vaiable:variable,varable:variable,variaty:variety,vegeterian:vegetarian,verbaly:verbally,versitile:versatile,vicinty:vicinity,villin:villain,virutal:virtual,volunter:volunteer,vulnerible:vulnerable,wether:whether,wating:waiting,wierdly:weirdly,wilingness:willingness,wiating:waiting,wonderfull:wonderful,woderful:wonderful,wonderous:wondrous,workes:works,worsip:worship,wouldnt:wouldn't,writter:writer,youself:yourself,yourselfe:yourself,zealeous:zealous";
+MISSP.split(',').forEach(p=>{const i=p.indexOf(':'),k=p.slice(0,i);if(!(k in FIXED))FIXED[k]=p.slice(i+1)});
+[['childs','children'],['foots','feet'],['tooths','teeth'],['gooses','geese'],['sheeps','sheep'],['informations','information'],['furnitures','furniture'],['equipments','equipment'],['knowledges','knowledge'],['homeworks','homework'],['luggages','luggage'],['softwares','software'],['feedbacks','feedback']].forEach(([k,v])=>{if(!(k in FIXED))FIXED[k]=v});
 const CAPW=_S('monday tuesday wednesday thursday friday saturday sunday january february april june july august september october november december english american british french german spanish italian chinese japanese korean russian indian european african asian canadian mexican australian irish scottish welsh arabic portuguese dutch greek swedish norwegian danish finnish christmas easter thanksgiving halloween ramadan hanukkah diwali');
 const ABBR=_S('mr mrs ms dr prof sr jr st vs inc ltd corp approx dept fig vol');
 const AN_A=/^(?:uni(?:corn|cycle|code|fied|fies|fy|form|forms|lateral|modal|on|ons|que|quely|sex|son|t|te|ted|ts|ty|versal|verse|verses|versity|versities)|use[dfrs]?|useful|usefully|user|users|usual|usually|usurp|utensil|utensils|utility|utilities|utopia|utopian|euro|euros|europe|european|eulogy|euphemism|eucalyptus|one|ones|once|ukulele|ubiquitous|uranium|urinal|urine)$/;
 const AN_AN=/^(?:hour|hours|hourly|honest|honestly|honesty|honor|honors|honour|honours|honorable|honourable|heir|heirs|heiress|herb|herbs)$/;
 const vowelSound=w=>AN_AN.test(w)||(/^[aeiou]/.test(w)&&!AN_A.test(w));
+
+/* ---------- batch 6 word lists ---------- */
+const ITSV=GS('raining snowing pouring storming happening becoming called');
+const TOOQ=GS('many few little');
+const TOKEEP=GS('go goes going went gone come comes came coming talk talks talked talking speak speaks spoke speaking listen listens listened listening write writes wrote writing send sends sent sending give gives gave giving belong belongs say says said tell tells told lead leads led refer refers referred relate relates related appeal appeals thanks due next close closer similar compared according subject owe owes owed show shows showed introduce introduced apply applies applied matter matters attention access exposed married devoted open known visible equal loyal nice kind rude mean helpful essential important vital critical key crucial relevant central fundamental sensitive allergic prone vulnerable superior inferior prior opposed adjacent parallel near nearest closest compare compares travel traveled travelled travels move moved moves return returned returns reply replied replies respond responded responds agree agrees agreed teach taught teaches teaching point points pointed connect connected link linked attached add adds added adding bring brings brought take takes took taken lend lent offer offered pay paid pass passed spread cater caters catered contribute contributed appeal appealed pertain pertains speak lecture lectured explain explained describe described demonstrate demonstrated');
+const TOOADJ=GS('late early tired expensive cheap difficult hungry sleepy serious complicated dangerous impatient');
+const TOOAMB=GS('big small long short hard easy good bad high low old young hot cold full tall wide strong weak');
+const SING_IND=GS('everybody everyone someone somebody anyone anybody nobody each');
+const PLSV={have:'has',are:'is',were:'was',do:'does',"don't":"doesn't","aren't":"isn't","weren't":"wasn't","haven't":"hasn't"};
+const PLP=GS('they we you i them us these those both all');
+const PEOPLEP=GS('many few some these those all most more so too other several two three four five six seven eight nine ten how');
+const LESSN=GS('people friends things items cars books students customers problems questions mistakes errors words times days hours minutes calls options choices players points pages results users members children kids dogs cats cookies calories weeks months years');
+const WHOSN=GS('book car house bag phone idea fault turn coat name mother father dog cat bike keys wallet shoes jacket laptop pen pencil seat room glass cup plate desk computer kid kids child children parents friend brother sister son daughter wife husband team company birthday decision');
+const COLL=GS('team group committee company family audience class government army crowd jury council board club band orchestra');
+const COLLP=GS('the this that our my your his her their a one each every whole entire');
+const COLLV={are:'is',have:'has',were:'was',do:'does',"don't":"doesn't","aren't":"isn't","weren't":"wasn't","haven't":"hasn't"};
+const PREP2=GS('between for with to from about of at by like around near beside besides except behind beyond among');
+const NOP=GS("didn't don't doesn't won't can't couldn't wouldn't shouldn't never not to will would could can should might must just really also already");
+const EXCP=GS('very so really too quite extremely pretty absolutely truly super totally');
+const VSET=GS("are were have had will would can could went got did do don't didn't aren't weren't");
+const EXT=GS('com org net io js ts py html htm css txt pdf jpg jpeg png gif svg md json xml csv zip gz exe bat edu gov uk de fr ru cn jp nl ca au info biz app dev xyz php rb rs java cpp doc docx xls xlsx ppt pptx mp3 mp4 wav avi mov log ini cfg yml yaml toml lock bak tmp');
+const DETS2=GS('the a an my your his her our their this that these those');
+const QUITEN=GS('good sure different often right possible common large small few bit lot nice bad big long new');
 
 /* ---------- the grammar pass: tk = original tokens, out = working copy, ch = Set of changed indices ---------- */
 function grammarFix(tk,out,ch){
@@ -691,6 +718,39 @@ function grammarFix(tk,out,ch){
   if(FIXED[w]&&F(FIXED[w]))continue;
   /* repeated word: "the the" */
   if(nj>=0&&n===w&&w.length>1&&!NOREP.has(w)){out[nb(i,1)]='';out[nj]='';ch.add(i);continue}
+
+  /* batch 6: everyday fixes */
+  if(w==='its'&&ITSV.has(n)&&F("it's"))continue;
+  if(w==='to'&&TOOADJ.has(n)&&F('too'))continue;
+  if(w==='to'&&TOOQ.has(n)&&!TOKEEP.has(p)&&F('too'))continue;
+  if(w==='to'&&TOOAMB.has(n)){const t2=nnj<0?tail(nj):'';if((nnj>=0?/^(for|to|and|but|so|that)$/.test(nn):(t2===''||t2==='\n'||/^[.,!?;:)]$/.test(t2)))&&F('too'))continue}
+  if(w==='to'&&nj<0&&pj>=0&&/^(me|you|him|her|us|them|it|i|he|she|they|we)$/.test(p)&&isStart(pj)){const t3=tail(i);if((t3===''||t3==='\n'||/^[.!?]$/.test(t3))&&F('too'))continue}
+  if(SING_IND.has(p)&&PLSV[w]&&!PLP.has(pp)&&F(PLSV[w]))continue;
+  if(w==='peoples'&&PEOPLEP.has(p)&&F('people'))continue;
+  if(w==='less'&&LESSN.has(n)&&F('fewer'))continue;
+  if(w==="who's"&&WHOSN.has(n)&&F('whose'))continue;
+  if(FIXOPT.us&&COLL.has(p)&&COLLP.has(pp)&&COLLV[w]&&F(COLLV[w]))continue;
+  if(w==='best'&&n==='of'&&nn==='the'&&nnj>=0){const l3=nw(nnj,1);if(l3>=0&&L(l3)==='two'&&F('better'))continue}
+  if(w==='best'&&n==='of'&&nn==='both'&&F('better'))continue;
+  if(w==='could'&&n==='care'&&nn==='less'&&F("couldn't"))continue;
+  if(w==='exited'&&(EXCP.has(p)||(/^(about|for|to|by|that|because|when)$/.test(n)&&/^(am|is|are|was|were|be|been|feel|feels|felt|get|gets|got|getting|i'm|we're|he's|she's|they're|you're)$/.test(p)))&&F('excited'))continue;
+  if(w==='quiet'&&(QUITEN.has(n)||(n==='a'&&/^(lot|bit|few|little|while)$/.test(nn)))&&!/^(a|the|is|was|are|were|be|been|stay|keep|kept|stayed|so|very|too)$/.test(p)&&F('quite'))continue;
+  if(w==='quite'&&/^(be|keep|stay|kept|stayed|stays|keeps)$/.test(p)){const t4=tail(i);if((t4===''||t4==='\n'||/^[.,!?;:)]$/.test(t4))&&F('quiet'))continue}
+  if(w==='form'&&/^(i'm|am|is|are|was|were|come|comes|came|away|apart|far|back)$/.test(p)&&DETS2.has(n)&&F('from'))continue;
+  if(w==='from'&&/^(the|a|this|that|my|your|our)$/.test(p)&&/^(below|and|before|please|is|was|has|had)$/.test(n)&&F('form'))continue;
+  if(w==='past'&&/^(i|we|you|he|she|they)$/.test(p)&&/^(the|a|my|this|that|all|every|an|it)$/.test(n)&&F('passed'))continue;
+  if(w==='wear'&&isStart(i)&&/^(are|is|do|did|does|was|were|will|would|can|should)$/.test(n)&&F('where'))continue;
+  if(w==='no'&&NOP.has(p)&&KNOWN.has(n)&&F('know'))continue;
+  if(w==='i'&&p==='and'&&pp==='you'){const q3=ppj<0?-1:nw(ppj,-1);if(q3>=0&&PREP2.has(L(q3))){out[i]='me';ch.add(i);continue}}
+  /* "Me and him went" -> "He and I went", "Me and my friend went" -> "My friend and I went" */
+  if((w==='me'||w==='him'||w==='her')&&nj>=0&&n==='and'&&nnj>=0&&isStart(i)){
+   const a=nj,t=nnj,s1=nb(i,1),s2=nb(a,1),s3=nb(t,1),k2=nw(t,1);
+   const lowNext=idx=>idx>=0&&/^[a-z]/.test(out[idx])&&out[idx]!=='and'&&out[idx]!=='or';
+   if(w==='me'&&/^(him|her|them)$/.test(nn)&&lowNext(k2)){put(i,{him:'he',her:'she',them:'they'}[nn]);out[t]='I';ch.add(t);continue}
+   if(w==='me'&&/^(my|our|your)$/.test(nn)&&k2>=0&&/^[a-z]+$/.test(out[k2])){const v2=nw(k2,1);if(lowNext(v2)&&!/^(and|or|but|the|a|an)$/.test(out[k2])){const noun=out[k2];put(i,nn);out[a]=noun;out[t]='and';out[k2]='I';ch.add(a);ch.add(t);ch.add(k2);continue}}
+   if(w==='me'&&/^[A-Z][a-z]+$/.test(out[t])&&lowNext(k2)){const nm=out[t];out[i]=nm;out[t]='I';ch.add(i);ch.add(t);continue}
+   if((w==='him'||w==='her')&&/^(her|him|i)$/.test(nn)&&nn!==w&&k2>=0&&VSET.has(L(k2))){put(i,w==='him'?'he':'she');if(nn==='i')out[t]='I';else{out[t]=nn==='her'?'she':'he'}ch.add(t);continue}
+  }
 
   /* your / you're, their / there / they're, its / it's, whose / who's */
   if(w==='your'){
@@ -746,7 +806,7 @@ function grammarFix(tk,out,ch){
   if(w==='well'&&/^(see|be|have|need|try|talk|meet|call|probably|never|always|definitely|soon)$/.test(n)&&(pj<0||/^(and|but|so|then|if|when|since|because|that)$/.test(p))&&F("we'll"))continue;
   if(w==='advice'&&/^(me|us|him|her|them)$/.test(n)&&!/^(my|your|his|her|our|their|the|this|that|good|bad|any|some|no|more|such|legal|medical)$/.test(p)&&F('advise'))continue;
   if(w==='wether'&&/^(or|to|it|the|he|she|we|they|you|i|this|that|there|a|an)$/.test(n)&&F('whether'))continue;
-  if(PLV[w]&&pj>=0&&ppj>=0&&isPlN(p,pp)&&F(PLV[w]))continue;
+  if(PLV[w]&&pj>=0&&ppj>=0&&isPlN(p,pp)&&!((()=>{let j=pj,c=0;while(j>=0&&c<8){if(L(j)==='of'){const b=nw(j,-1);if(b>=0&&/^(each|one|either|neither|none|every|any)$/.test(L(b)))return true}j=nw(j,-1);c++}return false})())&&F(PLV[w]))continue;
 
   /* would of -> would have */
   if(w==='of'&&MODV.has(p)&&n!=='course'&&F('have'))continue;
@@ -756,19 +816,19 @@ function grammarFix(tk,out,ch){
   if(w==="there's"&&(PLN.has(n)||(n==='a'&&nn==='few'))&&F('there are'))continue;
 
   /* subject-verb agreement */
-  if(p==='i'&&(w==='is'||w==='are')&&F('am'))continue;
+  if(p==='i'&&(w==='is'||w==='are')&&pp!=='and'&&pp!=='or'&&F('am'))continue;
   if((p==='i'||p==='we'||p==='they')&&(w==='has'||w==='does')&&F(SB[w]))continue;
   if((p==='we'||p==='they')&&w==='is'&&F('are'))continue;
   if((p==='we'||p==='they')&&w==='was'&&F('were'))continue;
   if((p==='i'||p==='we'||p==='they')&&w==="doesn't"&&F("don't"))continue;
   if((p==='i'||p==='we'||p==='they')&&SB[w]&&w!=='has'&&w!=='does'&&w!=='is'&&!INV.has(pp)&&F(SB[w]))continue;
-  if((p==='he'||p==='she'||p==='it')&&!INV.has(pp)){
+  if((p==='he'||p==='she'||p==='it')&&!INV.has(pp)&&pp!=='and'&&pp!=='or'){
    if(w==='are'&&F('is'))continue;
    if(w==="don't"&&F("doesn't"))continue;
    if(w==='do'&&n==='not'&&F('does'))continue;
    if(w==='have'&&HAVEN.has(n)&&F('has'))continue;
   }
-  if(SUBJ3.has(p)&&VBS.has(w)&&!INV.has(pp)&&!(w==='need'&&n==='not')&&F(sF(w)))continue;
+  if(SUBJ3.has(p)&&VBS.has(w)&&!INV.has(pp)&&pp!=='and'&&pp!=='or'&&!(w==='need'&&n==='not')&&F(sF(w)))continue;
 
   /* have went -> have gone, I seen -> I saw, I done it -> I did it */
   const hv=s=>/^(have|has|had|having)$/.test(s)||/'ve$/.test(s);
@@ -811,8 +871,10 @@ function grammarFix(tk,out,ch){
   }else if(/^[,;:.!?]$/.test(x)){
    const j=nb(i,-1),k=nb(i,1);if(j<0||k<0)continue;
    const pr=out[j],a=out[k];if(!isW(pr)||!isW(a))continue;
-   const add=(x===','||x===';'||x==='!'||x==='?')||(x===':'&&pr.length>1&&a.length>1)||(x==='.'&&pr.length>1&&/[a-z]$/.test(pr)&&/^[A-Z][a-z]/.test(a));
-   if(add){out[i]=x+' ';ch.add(i);if((x==='!'||x==='?')&&/^\p{Ll}/u.test(a)&&a===a.toLowerCase()&&!(k<N-1&&out[nb(k,1)]==='.'&&isW(out[nb(nb(k,1),1)]||''))){out[k]=a[0].toUpperCase()+a.slice(1);ch.add(k)}}
+   const m2=nb(k,1),dotAfter=m2>=0&&out[m2]==='.';
+   const lowGlue=x==='.'&&pr.length>2&&/[a-z]$/.test(pr)&&/^[a-z]{2,}$/.test(a)&&!EXT.has(a)&&!ABBR.has(pr.toLowerCase())&&!dotAfter;
+   const add=(x===','||x===';'||x==='!'||x==='?')||(x===':'&&pr.length>1&&a.length>1)||(x==='.'&&pr.length>1&&/[a-z]$/.test(pr)&&/^[A-Z][a-z]/.test(a))||lowGlue;
+   if(add){out[i]=x+' ';ch.add(i);if(lowGlue){out[k]=a[0].toUpperCase()+a.slice(1);ch.add(k)}if((x==='!'||x==='?')&&/^\p{Ll}/u.test(a)&&a===a.toLowerCase()&&!(k<N-1&&out[nb(k,1)]==='.'&&isW(out[nb(nb(k,1),1)]||''))){out[k]=a[0].toUpperCase()+a.slice(1);ch.add(k)}}
   }
  }
  return extra;
@@ -1148,6 +1210,7 @@ function pers(t,key,st,r,q){
   if(P.plre===undefined){const vals=sw(P.sw||'').map(a=>a[1]).filter(v=>v&&/^[\p{L}' -]+$/u.test(v)&&!/^(?:a|an|the)\s/i.test(v)&&/[a-z]s$/i.test(v)&&!/(?:ss|us|is)$/i.test(v));
    P.plre=vals.length?new RegExp('\\b(a|an)(\\s+(?:(?:little|small|big|large|nice|good|bad|great|new|old)\\s+)?)('+[...new Set(vals)].map(v=>v.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')\\b','gi'):null}
   if(P.plre)x=x.replace(P.plre,(m,a,mod,v)=>{const o=(mod+v).replace(/^\s+/,'');return a[0]==='A'?o[0].toUpperCase()+o.slice(1):o})}
+ x=x.replace(/\b(the|a|an|my|your|his|our|their)\s+(?:the|a|an)\s+(?=\p{L})/giu,(m,d)=>d+' ');
  (P.rx||[]).forEach(([re,rep])=>{const one=new RegExp(re.source,re.flags.replace('g',''));x=x.replace(re,m=>r()<p?m.replace(one,rep):m)});
  /* 4 word level: syllable eater / adder, then the voice's own per-word function */
  if(P.syl)x=x.replace(/\p{L}+(?:['\u2019]\p{L}+)*/gu,w=>eatWord(w,r,s,Math.min(.6,s*.7)));
@@ -3884,6 +3947,222 @@ function aiSpec(c){
 }
 </script>
 <script>
+/* ===== lexicon.js ===== */
+/* ---- Lookup tools: definitions, synonyms, antonyms, rhymes, word forms, word finder, anagrams, spelling report. ----
+   data-lexicon.js (WordNet 3.0 glosses and synonyms, CMU pronouncing dictionary for rhymes and syllables) is loaded the first time
+   one of these tools is used and unpacked in the background, then the tool re-runs by itself. Word finder, anagrams and the spelling
+   report only need the main dictionary. Nothing here ever touches the network. */
+let LXD=null,LXDP=null,LXDERR='';
+function lexLoad(){
+ if(LXD)return true;
+ if(!LXDP)LXDP=(async()=>{
+  if(typeof LZ==='undefined')await new Promise((ok,no)=>{const s=document.createElement('script');s.src='data-lexicon.js';s.onload=ok;s.onerror=()=>no(new Error('data-lexicon.js was not found. Put it next to index.html.'));document.head.append(s)});
+  const b=Uint8Array.from(atob(LZ),c=>c.charCodeAt(0));
+  const text=await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+  const E=new Map(),RK=new Map(),SY=new Map();let sec='';
+  for(const l of text.split('\n')){
+   if(l==='#E'||l==='#R'){sec=l;continue}
+   if(sec==='#E'){const t=l.indexOf('\t');E.set(l.slice(0,t),l.slice(t+1))}
+   else if(l){const sp=l.indexOf(' ');const k=l.slice(sp+1);RK.set(l.slice(0,sp),k.slice(0,-1));SY.set(l.slice(0,sp),+k.slice(-1))}}
+  LXD={E,RK,SY,byKey:null};
+ })().then(()=>{if(typeof run==='function')run(1)}).catch(e=>{LXDERR=String(e&&e.message||e);if(typeof run==='function')run(1)});
+ return false;
+}
+const lexWait=()=>LXDERR||'Loading the lexicon (about 2 MB, only once)...';
+/* irregular forms -> lemma */
+const IRR={};
+(`be:am,is,are,was,were,been,being;have:has,had,having;do:does,did,done,doing;go:goes,went,gone,going;say:says,said;get:gets,got,gotten,getting;make:makes,made,making;know:knows,knew,known;think:thought;take:takes,took,taken,taking;see:sees,saw,seen,seeing;come:comes,came,coming;give:gives,gave,given,giving;find:found;tell:told;become:became;leave:left,leaving;feel:felt;bring:brought;begin:began,begun,beginning;keep:kept;hold:held;write:wrote,written,writing;stand:stood;hear:heard;let:letting;mean:meant;set:setting;meet:met;run:ran,running;pay:paid;sit:sat,sitting;speak:spoke,spoken;lie:lay,lain,lying;lead:led;grow:grew,grown;lose:lost,losing;fall:fell,fallen;send:sent;build:built;understand:understood;draw:drew,drawn;break:broke,broken;spend:spent;cut:cutting;rise:rose,risen;drive:drove,driven;buy:bought;wear:wore,worn;choose:chose,chosen;eat:ate,eaten;sing:sang,sung;swim:swam,swum;drink:drank,drunk;ring:rang,rung;fly:flew,flown;throw:threw,thrown;catch:caught;teach:taught;sell:sold;fight:fought;win:won,winning;sleep:slept;forget:forgot,forgotten;hide:hid,hidden;shake:shook,shaken;steal:stole,stolen;wake:woke,woken;bite:bit,bitten;blow:blew,blown;hang:hung;hit:hitting;lend:lent;lay:laid;light:lit;put:putting;quit:quitting;shoot:shot;sweep:swept;swing:swung;tear:tore,torn;bear:bore,borne;bend:bent;bind:bound;breed:bred;burn:burnt;creep:crept;deal:dealt;dig:dug,digging;feed:fed;flee:fled;forgive:forgave,forgiven;freeze:froze,frozen;grind:ground;kneel:knelt;ride:rode,ridden;seek:sought;shine:shone;shrink:shrank,shrunk;sink:sank,sunk;slide:slid;spin:spun;spring:sprang,sprung;stick:stuck;sting:stung;strike:struck;swear:swore,sworn;wind:wound;undo:undid,undone;mislead:misled;rebuild:rebuilt;man:men;woman:women;child:children;foot:feet;tooth:teeth;mouse:mice;goose:geese;person:people;ox:oxen;louse:lice;die:dice;leaf:leaves;life:lives;wife:wives;knife:knives;wolf:wolves;half:halves;shelf:shelves;thief:thieves;loaf:loaves;calf:calves;self:selves;elf:elves;scarf:scarves;hoof:hooves;potato:potatoes;tomato:tomatoes;hero:heroes;echo:echoes;cactus:cacti;fungus:fungi;nucleus:nuclei;radius:radii;stimulus:stimuli;alumnus:alumni;syllabus:syllabi;analysis:analyses;basis:bases;crisis:crises;diagnosis:diagnoses;hypothesis:hypotheses;oasis:oases;thesis:theses;phenomenon:phenomena;criterion:criteria;datum:data;medium:media;bacterium:bacteria;curriculum:curricula;appendix:appendices;index:indices;matrix:matrices;vertex:vertices;good:better,best;bad:worse,worst;far:farther,farthest,further,furthest;little:less,least;many:more,most;old:elder,eldest`).split(';').forEach(g=>{const[l,f]=g.split(':');f.split(',').forEach(x=>{if(!(x in IRR))IRR[x]=l})});
+function lemmaOf(w){
+ w=w.toLowerCase().replace(/['\u2019]s$/,'');
+ const E=LXD.E;
+ if(IRR[w]&&E.has(IRR[w]))return IRR[w];
+ if(E.has(w))return w;
+ const c=[];const dbl=s=>s.length>2&&s[s.length-1]===s[s.length-2]?s.slice(0,-1):null;
+ const add=s=>{if(s&&s.length>1)c.push(s)};
+ if(/ies$/.test(w))add(w.slice(0,-3)+'y');
+ if(/ves$/.test(w)){add(w.slice(0,-3)+'f');add(w.slice(0,-3)+'fe')}
+ if(/(s|x|z|ch|sh|o)es$/.test(w))add(w.slice(0,-2));
+ if(/s$/.test(w)&&!/ss$/.test(w))add(w.slice(0,-1));
+ if(/ied$/.test(w))add(w.slice(0,-3)+'y');
+ if(/ed$/.test(w)){add(w.slice(0,-2));add(w.slice(0,-1));add(dbl(w.slice(0,-2)))}
+ if(/ing$/.test(w)){const b=w.slice(0,-3);add(b);add(b+'e');add(dbl(b))}
+ if(/ier$|iest$/.test(w))add(w.replace(/ier$|iest$/,'y'));
+ if(/er$/.test(w)){add(w.slice(0,-2));add(w.slice(0,-1));add(dbl(w.slice(0,-2)))}
+ if(/est$/.test(w)){add(w.slice(0,-3));add(w.slice(0,-2));add(dbl(w.slice(0,-3)))}
+ if(/ily$/.test(w))add(w.slice(0,-3)+'y');
+ if(/ly$/.test(w))add(w.slice(0,-2));
+ for(const x of c)if(E.has(x))return x;
+ return null;
+}
+const POSN={n:'noun',v:'verb',a:'adjective',r:'adverb'},POSS={n:'n.',v:'v.',a:'adj.',r:'adv.'};
+function lexEntry(w){
+ const l=lemmaOf(w);if(!l)return null;
+ return{lemma:l,blocks:LXD.E.get(l).split('\t').map(b=>{const[g,s,a]=b.slice(2).split('/');return{pos:b[0],gloss:g.split('~'),syn:s?s.split(','):[],ant:a?a.split(','):[]}})};
+}
+const lexWords=s=>{const seen=new Set(),o=[];for(const w of wordsOf(s)){const k=w.toLowerCase().replace(/^['\u2019-]+|['\u2019-]+$/g,'');if(k&&/^[a-z'\u2019-]+$/.test(k)&&!seen.has(k)){seen.add(k);o.push(k)}}return o};
+const isCommon=w=>typeof R!=='undefined'&&R.size?(R.get(w)??1e9)<2500:w.length<5;
+const didYouMean=w=>{try{const f=typeof fixWord==='function'?fixWord(w,{p:''}):null;return f&&f!==w?'  Did you mean "'+f+'"?':''}catch(e){return''}};
+function defineText(s){
+ const ws=lexWords(s);if(!ws.length)return'Type or paste a word (or some text) to look up.';
+ if(ws.length<=2){
+  return ws.map(w=>{const e=lexEntry(w);if(!e)return'No entry for "'+w+'".'+didYouMean(w);
+   let o=(e.lemma!==w?w+' > '+e.lemma:e.lemma)+'   ['+e.blocks.map(b=>POSN[b.pos]).join(', ')+']\n';
+   e.blocks.forEach(b=>{o+='\n'+POSN[b.pos]+'\n';b.gloss.forEach((g,i)=>o+='  '+(i+1)+'. '+g+'\n');if(b.syn.length)o+='  synonyms: '+b.syn.join(', ')+'\n';if(b.ant.length)o+='  antonyms: '+b.ant.join(', ')+'\n'});
+   return o.trimEnd()}).join('\n\n--------\n\n');
+ }
+ const out=[],miss=[];let n=0;
+ for(const w of ws){if(isCommon(w)||w.length<3)continue;const e=lexEntry(w);if(!e){continue}if(n>=80){n++;continue}n++;const b=e.blocks[0];out.push(w+(e.lemma!==w?' ('+e.lemma+')':'')+'  ['+POSS[b.pos]+']  '+b.gloss[0])}
+ if(!out.length)return'Every word here is a common one. Paste a single word to see its full entry.';
+ return out.join('\n')+(n>80?'\n\n...and '+(n-80)+' more words. Look them up one at a time for the full entry.':'');
+}
+function relText(s,kind){
+ const ws=lexWords(s);if(!ws.length)return'Type or paste a word to look up its '+(kind==='syn'?'synonyms':'antonyms')+'.';
+ const key=kind==='syn'?'syn':'ant',lab=kind==='syn'?'synonyms':'antonyms';
+ if(ws.length<=2)return ws.map(w=>{const e=lexEntry(w);if(!e)return'No entry for "'+w+'".'+didYouMean(w);
+  const L=e.blocks.filter(b=>b[key].length).map(b=>POSN[b.pos]+': '+b[key].join(', '));
+  return e.lemma+' ('+lab+')\n'+(L.length?L.join('\n'):'  none found')}).join('\n\n');
+ const out=[];ws.forEach(w=>{if(isCommon(w)&&kind==='syn'&&w.length<4)return;const e=lexEntry(w);if(!e)return;const L=[];e.blocks.forEach(b=>b[key].forEach(x=>{if(!L.includes(x))L.push(x)}));if(L.length)out.push(w+': '+L.slice(0,6).join(', '))});
+ return out.length?out.join('\n'):'No '+lab+' found for these words.';
+}
+function rhymeIndex(){if(LXD.byKey)return LXD.byKey;const m=new Map();for(const[w,k]of LXD.RK){if(!m.has(k))m.set(k,[]);m.get(k).push(w)}const rk=w=>(typeof R!=='undefined'&&R.get(w))??1e9;for(const a of m.values())a.sort((x,y)=>rk(x)-rk(y));return LXD.byKey=m}
+const rhymesOf=w=>{const k=LXD.RK.get(w);if(k==null)return null;return rhymeIndex().get(k).filter(x=>x!==w)};
+function rhymeText(s){
+ const lines=s.split('\n').map(l=>l.trim()).filter(Boolean);if(!lines.length)return'Type a word to find rhymes, or paste lines of a lyric to get rhymes for the last word of each line.';
+ const lastW=l=>{const m=l.toLowerCase().match(/[a-z]+(?=[^a-z]*$)/);return m?m[0]:''};
+ if(lines.length===1&&lexWords(lines[0]).length===1){
+  const w=lastW(lines[0]),r=rhymesOf(w);if(!r)return'No pronunciation on file for "'+w+'".'+didYouMean(w);
+  if(!r.length)return'No rhymes found for "'+w+'".';
+  const by={};r.forEach(x=>{const n=LXD.SY.get(x)||1;(by[n]??=[]).push(x)});
+  return'Rhymes with "'+w+'" ('+r.length+')\n\n'+Object.keys(by).sort((a,b)=>a-b).slice(0,6).map(n=>n+(n==1?' syllable':' syllables')+'\n  '+by[n].slice(0,30).join(', ')).join('\n\n');
+ }
+ return lines.map(l=>{const w=lastW(l),r=w&&rhymesOf(w);return(w||'?')+': '+(r&&r.length?r.filter(x=>(LXD.SY.get(x)||1)<=3).slice(0,12).join(', '):'no rhymes on file')}).join('\n');
+}
+function formsText(s){
+ const ws=lexWords(s).slice(0,12);if(!ws.length)return'Type a word to see its forms.';
+ const inR=w=>typeof R!=='undefined'&&R.has(w);
+ return ws.map(w=>{const l=LXD.E.has(w)||IRR[w]?lemmaOf(w)||w:lemmaOf(w)||w;const F=new Set([l]);const y=/[^aeiou]y$/.test(l),e=/e$/.test(l);
+  const g=[/(s|x|z|ch|sh)$/.test(l)?l+'es':l+'s',y?l.slice(0,-1)+'ies':'',y?l.slice(0,-1)+'ied':'',e?l+'d':l+'ed',e?l.slice(0,-1)+'ing':l+'ing',e?l+'r':l+'er',e?l+'st':l+'est',l+'ly',l+'ness'];
+  if(/[^aeiou][aeiou][bdfgklmnprstvz]$/.test(l)){const c=l[l.length-1];g.push(l+c+'ed',l+c+'ing',l+c+'er',l+c+'est')}
+  g.forEach(x=>{if(x&&inR(x))F.add(x)});Object.keys(IRR).forEach(k=>{if(IRR[k]===l)F.add(k)});
+  return(l!==w?w+' > ':'')+l+': '+[...F].join(', ')}).join('\n');
+}
+function finderText(s){
+ const p=s.trim().toLowerCase().split(/\s+/)[0]||'';
+ if(!p)return'Pattern: ? is one letter, * is any run of letters. Examples:  c?t   ?????ing   un*able   s*e';
+ if(typeof R==='undefined'||!R.size)return'The dictionary did not load, so the word finder is unavailable.';
+ if(!/^[a-z?*]+$/.test(p))return'Use letters, ? and * only.';
+ const re=new RegExp('^'+p.replace(/\?/g,'[a-z]').replace(/\*/g,'[a-z]*')+'$');
+ const out=[];for(const w of R.keys())if(re.test(w))out.push(w);
+ out.sort((a,b)=>R.get(a)-R.get(b));
+ return out.length?out.length+' words match "'+p+'"\n\n'+out.slice(0,300).join(', ')+(out.length>300?'\n\n...and '+(out.length-300)+' more':''):'No words match "'+p+'".';
+}
+function anagramText(s){
+ const q=s.toLowerCase().replace(/[^a-z]/g,'');if(!q)return'Type a word or some letters to find anagrams.';
+ if(typeof R==='undefined'||!R.size)return'The dictionary did not load, so the anagram finder is unavailable.';
+ const key=w=>[...w].sort().join('');const k=key(q);
+ const exact=[];for(const w of(RB[q.length]||[]))if(w!==q&&key(w)===k)exact.push(w);
+ exact.sort((a,b)=>R.get(a)-R.get(b));
+ const cnt={};[...q].forEach(c=>cnt[c]=(cnt[c]||0)+1);
+ const sub=[];if(q.length<=12)for(let n=Math.min(q.length-1,8);n>=4;n--)for(const w of(RB[n]||[])){const c2={};let ok=true;for(const c of w){c2[c]=(c2[c]||0)+1;if(c2[c]>(cnt[c]||0)){ok=false;break}}if(ok)sub.push(w)}
+ sub.sort((a,b)=>b.length-a.length||R.get(a)-R.get(b));
+ return'Anagrams of "'+q+'"\n  '+(exact.length?exact.join(', '):'none')+'\n\nWords you can make from these letters\n  '+(sub.length?sub.slice(0,80).join(', '):'none');
+}
+function spellText(s){
+ if(typeof R==='undefined'||!R.size)return'The dictionary did not load, so the spelling report is unavailable.';
+ const seen=new Set(),out=[];
+ for(const m of s.matchAll(/\p{L}[\p{L}'\u2019]*/gu)){const raw=m[0];const lw=raw.toLowerCase().replace(/['\u2019]s$/,'');if(seen.has(lw)||lw.length<3||!/^[a-z]+$/.test(lw)||R.has(lw))continue;
+  seen.add(lw);if(raw===raw.toUpperCase()||(/^[A-Z]/.test(raw)&&m.index>0&&!/[.!?]\s*$/.test(s.slice(Math.max(0,m.index-3),m.index))))continue;
+  let f=null;try{f=(typeof FIXEDMAP!=='undefined'&&FIXEDMAP[lw])||fixWord(lw,{p:''})}catch(e){}
+  out.push(raw+'  >  '+(f&&f!==lw?f:'(no suggestion)'))}
+ return out.length?out.length+' possible '+(out.length===1?'mistake':'mistakes')+'\n\n'+out.join('\n'):'No spelling mistakes found.';
+}
+const lexTool=f=>s=>LXD?f(s):(lexLoad(),lexWait());
+Object.assign(TOOLS,{
+ define:['Define words',lexTool(defineText),0],
+ syn:['Synonyms',lexTool(s=>relText(s,'syn')),0],
+ ant:['Antonyms',lexTool(s=>relText(s,'ant')),0],
+ rhyme:['Rhymes',lexTool(rhymeText),0],
+ forms:['Word forms',lexTool(formsText),0],
+ finder:['Word finder (c?t, un*able)',finderText,0],
+ anagram:['Anagrams',anagramText,0],
+ spell:['Spelling report',spellText,0]
+});
+TG.Lookup=['define','syn','ant','rhyme','forms','finder','anagram','spell'];
+
+/* ===== writing.js ===== */
+/* ---- Writing checks and formatting helpers for the Tools tab (all offline, no AI). ---- */
+const sentsOf=s=>s.replace(/\n+/g,' \n ').split(/(?<=[.!?])\s+(?=[A-Z"'(\[])|\n+/).map(x=>x.trim()).filter(x=>/\p{L}/u.test(x));
+function readabText(s){
+ const w=wordsOf(s);if(w.length<3)return'Paste at least a few sentences to measure readability.';
+ const S=Math.max(1,sentsOf(s).length),W=w.length,Y=w.reduce((a,x)=>a+sylCount(x),0),C=w.filter(x=>sylCount(x)>=3).length,L=w.join('').replace(/[^\p{L}\p{N}]/gu,'').length;
+ const fre=206.835-1.015*W/S-84.6*Y/W,fk=.39*W/S+11.8*Y/W-15.59,fog=.4*(W/S+100*C/W),smog=1.043*Math.sqrt(C*30/S)+3.1291,ari=4.71*L/W+.5*W/S-21.43,cli=.0588*(L/W*100)-.296*(S/W*100)-15.8;
+ const lab=fre>=90?'very easy (about 5th grade)':fre>=80?'easy (6th grade)':fre>=70?'fairly easy (7th grade)':fre>=60?'plain English (8th-9th grade)':fre>=50?'fairly difficult (10th-12th grade)':fre>=30?'difficult (college)':'very difficult (graduate level)';
+ const f=n=>n.toFixed(1);
+ return['Flesch reading ease: '+f(fre)+'  ('+lab+')','Flesch-Kincaid grade: '+f(fk),'Gunning fog: '+f(fog),'SMOG: '+f(smog)+(S<30?'  (best with 30+ sentences)':''),'Automated readability index: '+f(ari),'Coleman-Liau: '+f(cli),'','Words: '+W+'   Sentences: '+S+'   Words per sentence: '+f(W/S),'Syllables per word: '+(Y/W).toFixed(2)+'   Long words (3+ syllables): '+C+' ('+Math.round(100*C/W)+'%)'].join('\n');
+}
+const FILLERS='very|really|just|actually|basically|quite|rather|somewhat|literally|simply|honestly|totally|definitely|extremely|practically|virtually|essentially|certainly|surely|perhaps|maybe|probably|in order to|a lot|kind of|sort of|i think|i feel|i guess|seems to|tend to|of course|needless to say|as a matter of fact|at the end of the day|in fact|clearly|obviously|apparently|generally|typically|mostly|fairly|pretty much|stuff|things|something|somehow|anyway|like|you know|i mean|sort of|so far|to be honest|to be fair|more or less|in my opinion|it is important to note that|it should be noted that|the fact that'.split('|');
+function fillerText(s){
+ const lw=s.toLowerCase(),out=[];let tot=0;
+ [...new Set(FILLERS)].forEach(f=>{const m=lw.match(new RegExp('(?<![\\p{L}\'])'+f.replace(/ /g,'\\s+')+'(?![\\p{L}\'])','gu'));if(m){out.push([f,m.length]);tot+=m.length}});
+ if(!out.length)return'No filler or weasel words found.';
+ out.sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
+ return tot+' filler or hedge words ('+(100*tot/Math.max(1,wordsOf(s).length)).toFixed(1)+'% of the text)\n\n'+out.map(([f,n])=>n+'  '+f).join('\n');
+}
+const PPIRR='been done gone seen taken given made known written broken chosen spoken stolen driven eaten fallen forgotten forgiven hidden risen shaken beaten bitten blown born borne bought brought built caught cut found felt fought flown frozen got gotten grown heard held hurt kept led left lent let lost met paid put read ridden run said sent set shot shown shut sold stood struck taught thought thrown told understood won worn sung sunk swum torn woken'.split(' ');
+const PASSRE=new RegExp('\\b(am|is|are|was|were|be|been|being)\\s+(?:\\p{L}+ly\\s+)?(\\p{L}+ed|'+PPIRR.join('|')+')\\b','giu');
+function passiveText(s){
+ const out=[];sentsOf(s).forEach(x=>{const m=x.replace(PASSRE,(a)=>'\u00AB'+a+'\u00BB');if(m!==x)out.push(m)});
+ return out.length?out.length+' sentence'+(out.length>1?'s':'')+' with passive voice (marked \u00AB like this\u00BB)\n\n'+out.join('\n\n'):'No passive voice found.';
+}
+function longsText(s){
+ const L=sentsOf(s).map(x=>[wordsOf(x).length,x]).filter(([n])=>n>=25).sort((a,b)=>b[0]-a[0]);
+ return L.length?L.length+' long sentence'+(L.length>1?'s':'')+' (25+ words)\n\n'+L.map(([n,x])=>n+' words\n'+x).join('\n\n'):'No sentence is 25 words or longer.';
+}
+const CLICHES='at the end of the day|think outside the box|low-hanging fruit|move the needle|touch base|circle back|give 110 percent|win-win|game changer|paradigm shift|on the same page|read between the lines|the elephant in the room|a blessing in disguise|better late than never|break the ice|burn the midnight oil|cut to the chase|hit the nail on the head|in a nutshell|it goes without saying|last but not least|only time will tell|raining cats and dogs|the best of both worlds|the tip of the iceberg|time will tell|water under the bridge|when all is said and done|add insult to injury|back to square one|beat around the bush|bite the bullet|call it a day|the bottom line|take it to the next level|going forward|at this point in time|each and every|few and far between|in the nick of time|needless to say|par for the course|plenty of fish in the sea|sleep like a baby|the writing on the wall|to make a long story short|view from 30,000 feet|deep dive|bandwidth|synergy|leverage|ballpark figure|new normal|thinking cap|food for thought|easier said than done|the calm before the storm|a dime a dozen|bigger than life|avoid like the plague|cool as a cucumber|dead as a doornail|fit as a fiddle'.split('|');
+function clicheText(s){
+ const lw=s.toLowerCase().replace(/\s+/g,' '),out=[];
+ CLICHES.forEach(c=>{let n=0,i=-1;while((i=lw.indexOf(c,i+1))>=0)n++;if(n)out.push(n+'  '+c)});
+ return out.length?out.length+' cliche'+(out.length>1?'s':'')+' and buzzword'+(out.length>1?'s':'')+' found\n\n'+out.join('\n'):'No cliches found.';
+}
+const LOREM='lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua enim ad minim veniam quis nostrud exercitation ullamco laboris nisi aliquip ex ea commodo consequat duis aute irure in reprehenderit voluptate velit esse cillum fugiat nulla pariatur excepteur sint occaecat cupidatat non proident sunt culpa qui officia deserunt mollit anim id est laborum'.split(' ');
+function loremText(s,r){
+ const m=s.trim().match(/^(\d+)\s*(words?|sentences?|paragraphs?|p|w|s)?/i),n=Math.min(500,m?+m[1]||3:3),u=(m&&m[2]||'paragraphs').toLowerCase()[0];
+ let k=0;const word=()=>LOREM[k++%LOREM.length]||LOREM[0];
+ const sent=first=>{const len=6+Math.floor(r()*10);const w=[];for(let i=0;i<len;i++)w.push(first&&i<8?LOREM[i]:LOREM[Math.floor(r()*LOREM.length)]);if(!first||len<8){}const t=w.join(' ');return t[0].toUpperCase()+t.slice(1)+'.'};
+ if(u==='w'){const w=[];for(let i=0;i<n;i++)w.push(i<LOREM.length?LOREM[i]:LOREM[Math.floor(r()*LOREM.length)]);return w.join(' ')}
+ if(u==='s'){return Array.from({length:n},(_,i)=>sent(i===0)).join(' ')}
+ return Array.from({length:Math.min(n,30)},(_,p)=>Array.from({length:3+Math.floor(r()*3)},(_,i)=>sent(p===0&&i===0)).join(' ')).join('\n\n');
+}
+const jsonTool=pretty=>s=>{try{const v=JSON.parse(s);return pretty?JSON.stringify(v,null,2):JSON.stringify(v)}catch(e){return'Not valid JSON: '+e.message}};
+function mdHtml(s){
+ const esc=x=>x.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+ const inl=x=>esc(x).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>').replace(/(^|[^*])\*([^*\n]+)\*/g,'$1<em>$2</em>').replace(/\[([^\]]+)\]\(([^)\s]+)\)/g,'<a href="$2">$1</a>');
+ const out=[];let list=null;const close=()=>{if(list){out.push('</'+list+'>');list=null}};
+ for(const l of s.split('\n')){let m;
+  if((m=l.match(/^(#{1,6})\s+(.*)/))){close();out.push('<h'+m[1].length+'>'+inl(m[2])+'</h'+m[1].length+'>')}
+  else if(/^\s*([-*_])\1\1+\s*$/.test(l)){close();out.push('<hr>')}
+  else if((m=l.match(/^\s*[-*+]\s+(.*)/))){if(list!=='ul'){close();out.push('<ul>');list='ul'}out.push('  <li>'+inl(m[1])+'</li>')}
+  else if((m=l.match(/^\s*\d+[.)]\s+(.*)/))){if(list!=='ol'){close();out.push('<ol>');list='ol'}out.push('  <li>'+inl(m[1])+'</li>')}
+  else if((m=l.match(/^>\s?(.*)/))){close();out.push('<blockquote>'+inl(m[1])+'</blockquote>')}
+  else if(!l.trim()){close()}
+  else{close();out.push('<p>'+inl(l)+'</p>')}}
+ close();return out.join('\n');
+}
+Object.assign(TOOLS,{
+ readab:['Readability scores',readabText,0],
+ filler:['Filler and hedge words',fillerText,0],
+ passive:['Passive voice finder',passiveText,0],
+ longs:['Long sentences (25+ words)',longsText,0],
+ cliche:['Cliche and buzzword finder',clicheText,0],
+ jsonfmt:['JSON: pretty print',jsonTool(true),0],
+ jsonmin:['JSON: minify',jsonTool(false),0],
+ md2html:['Markdown to HTML',mdHtml,0],
+ lorem:['Lorem ipsum (type 3, 50 words, 5 sentences)',loremText,0]
+});
+TG.Writing=['readab','filler','passive','longs','cliche'];
+TG.Format=['jsonfmt','jsonmin','md2html','lorem'];
+</script>
+<script>
 /* ===== ui.js ===== */
 //UI
 const $=s=>document.querySelector(s),TABS=[['size','Shrink / Enlarge','--t-size'],['tone','Tone','--t-tone'],['tadd','Typos','--t-tadd'],['pers','Personality','--t-pers'],['tools','Tools','--t-tools'],['commit','Git Commit','--t-commit']];
@@ -3916,7 +4195,7 @@ S.commit=["I implemented additional validation for the configuration parser, and
  "Update dependencies and fix the broken build pipeline for the documentation website deployment, which has been failing since last Tuesday because of a missing environment variable.",
  "a3f9c12 Fix the bug where users cannot log in when their password contains special characters\n9be01d7 Update the documentation for the new configuration system and add three examples\n4c71e08 Remove the old deprecated parameters from the API reference because nobody uses them anymore\n7d20f4a Refactor the authentication middleware so that it is easier to test in isolation\nf8812bb Add a retry button for failed uploads, with a progress indicator and a clear error message"];
 S.tclean=["i think  the the meeting is at noon ,but i'm not sure.we should check with the team  before we leave.  maybe i can call them tomorrow","hello everyone ,thanks for coming.please remember to bring your laptop  and your your notes. the schedule is on the board ,and i will send the slides later","we went to the park yesterday.it was sunny and and warm ,so we stayed for hours.  i had a great time"];
-const NOTE={size:'Cuts or pads the text by this %. Enlarging adds no new facts.',tadd:'% of words that get a typo. Changes are highlighted.',tfix:'Fixes spelling and common grammar slips (their/there, your/you\'re, its/it\'s, would of, a/an, repeated words, capitals). Names, ALL-CAPS words, URLs and numbers are left alone.',pers:'Rewrites the text in a voice: adds its words and takes away what it would never say (words, asides, trailing clauses, whole sentences, even letters). Terse voices also squeeze the text, wordy ones stretch it. Strength sets how hard.',tclean:'Fixes spacing, repeated words, a lowercase "i" and missing capitals. Spelling is untouched.',tools:'One-click exact transforms. Reroll changes the Zalgo effect.',commit_b:'Checks the message like commitlint and fixes it to follow conventional commits. Errors that cannot be fixed (WIP, vague subjects) lock Copy. Untick a rule to skip it.',commit:'Fits a commit message into the limit using the mildest tricks first, and stops as soon as it fits. Links, hashes, paths and `code` are never reworded. Untick any trick you don\'t want.'};
+const NOTE={size:'Cuts or pads the text by this %. Enlarging adds no new facts.',tadd:'% of words that get a typo. Changes are highlighted.',tfix:'Fixes spelling (an 80,000 word dictionary plus about 900 common misspellings) and everyday grammar (their/there, your/you\'re, its/it\'s, to/too, would of, me and him, everybody have, fewer/less, whose/who\'s, a/an, repeated words, capitals, missing spaces). Names, ALL-CAPS words, URLs and numbers are left alone.',pers:'Rewrites the text in a voice: adds its words and takes away what it would never say (words, asides, trailing clauses, whole sentences, even letters). Terse voices also squeeze the text, wordy ones stretch it. Strength sets how hard.',tclean:'Fixes spacing, repeated words, a lowercase "i" and missing capitals. Spelling is untouched.',tools:'One-click exact transforms. Lookup (define, synonyms, rhymes, word finder, spelling report) and Writing (readability, filler words, passive voice) work offline too; the lexicon loads once on first use. Reroll changes the Zalgo effect.',commit_b:'Checks the message like commitlint and fixes it to follow conventional commits. Errors that cannot be fixed (WIP, vague subjects) lock Copy. Untick a rule to skip it.',commit:'Fits a commit message into the limit using the mildest tricks first, and stops as soon as it fits. Links, hashes, paths and `code` are never reworded. Untick any trick you don\'t want.'};
 Object.keys(TX).forEach(k=>NOTE['tone_'+k]=TX[k].note);
 $('#nk').innerHTML=TGROUPS.map(g=>`<optgroup label="${g[0]}">`+g[1].filter(k=>TN[k]).map(k=>`<option value="${k}">${TN[k]}</option>`).join('')+'</optgroup>').join('');
 let tab='size',dir=-1,tmode='add',nmode='formal',plain='',timer,last='',dfail=false;
