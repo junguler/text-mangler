@@ -220,6 +220,36 @@ option,optgroup{background:var(--ink);color:var(--text)}
 #out mark::selection{background:#fff;color:#000}
 #out mark{color:#000}
 @media(forced-colors:active){#out mark{background:Mark;color:MarkText}::selection{background:Highlight;color:HighlightText}}
+
+/* ---- unified layout: one page width, one control height, one label column on every tab ---- */
+:root{--h:34px;--lab:90px}
+html{overflow-y:scroll;scrollbar-gutter:stable} /* room for the scrollbar is always reserved, so tall tabs don't shift the page */
+html:has(dialog[open]){overflow:hidden}
+.tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.tabs button{height:40px;padding:0 6px;line-height:1.15}
+.container .row>label:first-child,.container .opts>label[for=seed]{width:var(--lab);flex:0 0 var(--lab)}
+.container .row>label.chk:first-child{width:auto;flex:0 0 auto}
+.container .row{min-height:var(--h)}
+.container .row button,.container .hd button,.container .tgh button{height:var(--h);font-size:.8em}
+.container .row select,.container .row input[type=text],.container .row input[type=number]{height:var(--h);margin:0;padding:4px 10px;border:1px solid var(--line);background:var(--ink);color:var(--text);font:inherit}
+.container .row select:focus,.container .row input:focus{border-color:var(--c)}
+.container #nk,.container #tk,.container #pk{width:260px}
+.container .seg{gap:8px}.container .seg button{min-width:120px}
+.container #aiview button{min-width:52px}
+.container .row .ibtn,.container .aitop .ibtn{width:var(--h);height:var(--h);font-size:1.1em}
+.container .row .mini{min-width:64px;padding:0 10px}
+.container .tgh button{min-width:64px;padding:0 10px}
+.container #cpfx,.container #csfx{flex:1 1 200px;width:auto}
+.container #crepo{flex:1 1 280px;width:auto}
+.fold{margin:8px 0;border:1px solid var(--line);background:var(--panel)}
+.fold>summary{padding:7px 10px;cursor:pointer;font-weight:700}
+.fold>summary:hover{background:color-mix(in srgb,var(--panel),var(--c) 12%)}
+.fold[open]>summary{border-bottom:1px solid var(--line)}
+.fold>:not(summary){margin-left:10px;margin-right:10px}
+.fold>summary span{color:var(--muted);margin-left:6px}
+.meter b{inset:0 auto 0 50%;transform:translateX(-50%);padding:0 8px;background:var(--ink);white-space:nowrap}
+@media(max-width:760px){.tabs{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:520px){:root{--lab:72px}.container #nk,.container #tk,.container #pk{width:auto;flex:1;min-width:0}.container .seg button{min-width:0}}
 </style>
 <script>
 /* Per-visit color: every page load picks one of six accents at random (never the same twice in a row) and re-tints
@@ -319,8 +349,10 @@ try{var meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.set
   <div class="row"><label for="ckeep">Keep</label><input type="text" id="ckeep" maxlength="300" placeholder="words and phrases never touched, comma separated" aria-label="Words never touched" spellcheck="false"></div>
   <div class="row"><label>Mood</label><div class="moods" role="group" aria-label="Trick presets"><button type="button" class="mini" data-mood="Lossless" title="Only tricks that lose nothing: spaces, repeats, short GitHub refs, one-character symbols, final full stop">Lossless</button><button type="button" class="mini" data-mood="Gentle" title="Lossless plus tidy edits, plainer words, articles and filler. Still reads like English">Gentle</button><button type="button" class="mini" data-mood="Balanced" title="Gentle plus lead-ins, helper words, imperative verbs, dev shorthand, SMS and apostrophes">Balanced</button><button type="button" class="mini" data-mood="Savage" title="Balanced plus syllable eating, vowels, camelCase, weakest words and the final cut">Savage</button><button type="button" class="mini" data-mood="Everything" title="Every trick, including gitmoji, number puns and ligatures">Everything</button></div></div>
   <div class="row"><label>Tricks</label><button type="button" class="mini" id="cton">All</button><button type="button" class="mini" id="ctoff">None</button><label class="chk" title="Run every ticked trick over the whole message, even when it already fits"><input type="checkbox" id="cforce"> Use all ticked, even if it fits</label><label class="chk" title="If the ticked tricks are not enough, unticked ones are called in (mildest first, oddities last) and only then is the end cut off. The result never goes past the limit. Off = only what is ticked runs"><input type="checkbox" id="chard" checked> Never go over the limit</label></div>
+  <details class="fold" id="ctbox"><summary>Pick individual tricks <span id="ctcount"></span></summary>
   <div id="ctech"></div>
   <details id="ccd"><summary>My abbreviations</summary><textarea id="ccust" rows="3" spellcheck="false" placeholder="one per line, like&#10;implementation=impl&#10;production=prod"></textarea></details>
+  </details>
   </div>
   <div id="cbor" hidden>
    <div class="row"><label for="btype">Type</label><select id="btype"></select><input type="text" id="bscope" maxlength="30" placeholder="scope (optional)" aria-label="Scope" spellcheck="false"><label class="chk" title="Adds a ! after the type"><input type="checkbox" id="bbrk"> Breaking (!)</label></div>
@@ -4722,5 +4754,13 @@ aiButtons();
 </script>
 
 
+<script>
+/* how many tricks are ticked, shown on the folded list */
+(function(){
+const box=document.getElementById('cfun'),out=document.getElementById('ctcount');
+const count=()=>{const a=box.querySelectorAll('#ctech input');out.textContent='('+[...a].filter(i=>i.checked).length+' of '+a.length+' ticked)'};
+box.addEventListener('click',count);box.addEventListener('change',count);count();
+})();
+</script>
 </body>
 </html>
